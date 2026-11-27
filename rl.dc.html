@@ -616,8 +616,8 @@ const TITLE_LOGO=[
 'M49.9199 112L40.6055 148.831V170.195H124.273L133.582 133.364V112H49.9199ZM74.0612 126.123H63.7495L66.494 127.513V162.907H59.6212V127.393C59.6212 126.746 59.0946 126.201 58.4237 126.123H52.0587V119.292H74.0612V126.123ZM98.0999 159.499C98.0999 161.374 96.5529 162.907 94.6611 162.907H91.2224V141.645H80.2211L82.9656 143.058V159.503C82.9656 161.378 81.4186 162.912 79.5268 162.912H76.0881V119.292H82.9609V134.833H91.2177V119.292H98.0906V159.503L98.0999 159.499ZM122.134 126.123H108.388C107.633 126.123 107.004 126.728 107.004 127.471V134.828H118.695V141.64H104.255L107 143.053V156.095H122.129V162.907H100.127V122.696C100.127 120.839 101.674 119.288 103.566 119.288H122.134V126.118V126.123Z'];
 // 타이틀 버전 표기 "ver A0.0001 (-MMDD)". 배포할 때마다 TITLE_VER +1, TITLE_DATE=배포 월일.
 const SPL_PULL = 160;   // 타이틀 위쪽 여유(px) — 이만큼 아래로 당길 수 있다
-const TITLE_VER = 150;
-const TITLE_DATE = '1116';
+const TITLE_VER = 151;
+const TITLE_DATE = '1127';
 // 업데이트 공지(screen-update-notice.svg) — 부팅 로딩 종료 후 1회 표시.
 // 배포할 때마다 TITLE_VER와 세트로 맨 앞에 새 블록 추가. 이모지 금지, 한 항목 = KR 한 줄 + EN 한 줄.
 // ver = 그 빌드의 TITLE_VER. PATCH_NOTES[0].ver 가 localStorage 'rl_notice_seen' 보다 크면 공지가 뜬다.
@@ -884,8 +884,8 @@ class Component extends DCLogic {
   async componentDidMount(){
     document.addEventListener('contextmenu',e=>{ const t=e.target; if(!(t&&t.closest&&t.closest('textarea,input'))) e.preventDefault(); });   // 길게 누르기 메뉴(안드로이드·우클릭) 금지 — 입력칸 제외
     try{
-      const eng = await import('./engine.js?v=val149');       // engine.js 고칠 때마다 올릴 것 — 안 올리면 브라우저가 옛 모듈을 캐시에서 씀
-      const loader = await import('./sheet-loader.js?v=val91');
+      const eng = await import('./engine.js?v=val153');       // engine.js 고칠 때마다 올릴 것 — 안 올리면 브라우저가 옛 모듈을 캐시에서 씀
+      const loader = await import('./sheet-loader.js?v=val95');
       import('./hitfx.js?v=hfx4').then(m=>{ this.hfx=m; m.init(); }).catch(()=>{});   // 타격 파티클 레이어 — 없어도 전투는 그대로(배포 때 ?v= 함께 올릴 것)
       this.eng = eng; this.loader = loader; this.dataSrc = 'bundled';
       let savedLang='kr'; try{ savedLang=localStorage.getItem('rl_lang')||'kr'; }catch(_){}
@@ -2518,16 +2518,48 @@ class Component extends DCLogic {
       return { top:Math.max(Math.round(padT)+4,top), left:Math.round(hit.left-pL)+16, right:Math.round(pR-hit.right)+16 };
     }catch(_){ return D; }
   }
+  // 튜토리얼 안내 박스(11-27 · 사용자) — 손 안내와 함께 '지금 할 일'을 상단 토스트 모양으로 계속 띄운다(사라지지 않음 · 글 좌측 정렬 · 무전·대화·팝업 중엔 숨김 · 일반 토스트가 뜨면 그동안 양보)
+  //   범위 = 챕터1 프로토콜 장비 착용(+보고)만(11-27 사용자 · 정리 튜토리얼은 제외). 문구 = UIString tuto_hint_*
+  tutoHintEl(){ if(this.state.toast) return null; const k=this.tutoHint(); if(!k) return null;
+    const tg=String(this.storyGuideTarget()||'').split('|')[0], ak=this.state.screen+'|'+(this.state.seg||'')+'|'+tg;
+    if(this._hintAncK!==ak){ this._hintAncK=ak; setTimeout(()=>{ if(this._hintAncK===ak){ this._hintAnc=this.hintAnchor(tg); this.forceUpdate(); } },0); }
+    const txt=String(this.t(k.key)).replace('{n}',k.n!=null?k.n:'').replace('{max}',k.max!=null?k.max:'');
+    return this.toastBox(txt,false,this._hintAnc||{top:21,left:16,right:16},'tuto-hint',{left:true,z:68,anim:'rlFade .2s'}); }
+  // 자리 = 일반 토스트와 같은 곳(헤더 가운데) · 손이 가리키는 버튼과 겹치면(캐릭터 화면 무전기 등) 그 버튼 바로 아래로 내린다
+  hintAnchor(tg){ const a=this.toastAnchor(); try{ const fr=document.querySelector('.rl-frame'), el=tg&&document.querySelector('[data-guide="'+tg+'"]'); if(!fr||!el) return a;
+      const R=fr.getBoundingClientRect(), r=el.getBoundingClientRect(), top=r.top-R.top-fr.clientTop, bot=r.bottom-R.top-fr.clientTop;
+      if(bot>a.top && top<a.top+this.TOAST_H) return Object.assign({},a,{top:Math.round(bot+8)}); }catch(_){}
+    return a; }
+  tutoHint(){ if(!this.gs||!this.eng||!this.state.ready) return null;
+    if(this.state.tuto||this.state.wake||this.state.notice||this.state.prologue||this.state.langPick||this.radio||this.talk||this.storyRew||this._diary||this.state.fang) return null;
+    const s=this.state.screen, seg=this.state.seg||'bag', K=key=>({key});
+    if(RAID_SCREENS.indexOf(s)>=0||s==='comms') return null;   /* 무전기 화면엔 안 띄운다(11-27 사용자) */
+    if(this.tidyActive()) return null;   /* 정리 튜토리얼엔 안 띄운다(11-27 사용자 — 착용 파트만) */
+    const sg=this.storyGuide();
+    if(sg){ if(s==='vendorMenu'||s==='vendor') return K('tuto_hint_shop_exit');
+      if(s!=='inventory') return K('tuto_hint_nav_inv');
+      if(seg!=='vault') return K('tuto_hint_tab_vault');
+      const sel=this.state.sel, inst=sel&&(this.gs.vault.find(x=>x.uid===sel)||this.gs.bag.find(x=>x.uid===sel));
+      if(sel) return (inst&&this.storyGuideItem(inst)&&!this.isEquipped(inst.uid))? K('tuto_hint_equip_btn') : K('tuto_hint_equip_close');
+      const o=this.eng.questObjective(sg.q); let n=0, max=0; (o&&o.targets||[]).forEach(t=>{ const c=this.eng.N(t.count,1); max+=c; n+=Math.min(c,this.storyEquipCount(t)); });
+      return {key:'tuto_hint_equip_pick',n,max}; }
+    if(this.storyReport()){ if(this.state.sel) return K('tuto_hint_close_card');
+      if(s==='character') return K('tuto_hint_comms_btn');
+      if(s==='vendorMenu'||s==='vendor') return null;
+      return K('tuto_hint_nav_char'); }
+    return null; }
   toastEl(){ if(!this.state.toast) return null; const a=this._toastAnc||{top:21,left:16,right:16}; const out=!!this.state.toastOut;
-    const warn=!!this.state.toastWarn, TC=warn?(this.state.toastWarn==='amber'?'#C19E6F':'#AE615C'):'#111317';   // 호박색 = 패스·스태미너와 같은 색(11-02)   // 일반 = 밝은 회색 판 + 검정 글자 · 경고 = 어두운 판 + 붉은 글자(10-30)
+    return this.toastBox(typeof this.state.toast==='string'?this.eng.t(this.state.toast):this.state.toast, this.state.toastWarn, a, out?'toast-out':'toast-in', {anim:out?'rlToastOut .5s ease-out forwards':'rlFade .2s'}); }
+  toastBox(msg,warnArg,a,key,o){ o=o||{};
+    const warn=!!warnArg, TC=warn?(warnArg==='amber'?'#C19E6F':'#AE615C'):'#111317';   // 호박색 = 패스·스태미너와 같은 색(11-02)   // 일반 = 밝은 회색 판 + 검정 글자 · 경고 = 어두운 판 + 붉은 글자(10-30)
     // key를 바꿔 새 노드로 마운트 — 노드가 재활용돼도 페이드 아웃이 항상 처음부터 재생된다
-    return h('div',{key:out?'toast-out':'toast-in','data-toast':warn?'warn':'info',style:{position:'absolute',top:a.top,left:a.left,right:a.right,display:'flex',alignItems:'center',justifyContent:'center',gap:9,height:this.TOAST_H,boxSizing:'border-box',padding:'0 20px',background:'#18191D',color:TC,fontFamily:T.mono,fontSize:12,fontWeight:500,lineHeight:1.35,textAlign:'center',animation:out?'rlToastOut .5s ease-out forwards':'rlFade .2s',zIndex:70,pointerEvents:'none'}},
+    return h('div',{key,'data-toast':warn?'warn':'info',style:{position:'absolute',top:a.top,left:a.left,right:a.right,display:'flex',alignItems:'center',justifyContent:o.left?'flex-start':'center',gap:9,height:this.TOAST_H,boxSizing:'border-box',padding:'0 20px',background:'#18191D',color:TC,fontFamily:T.mono,fontSize:12,fontWeight:500,lineHeight:1.35,textAlign:o.left?'left':'center',animation:o.anim,zIndex:o.z||70,pointerEvents:'none'}},
     warn? h('span',{key:'ic',style:{flex:'0 0 auto',display:'flex'}}, this.icAlert('tri',16,TC)) :
     h('svg',{key:'ic',width:15,height:15,viewBox:'123 660.2 15.6 17.2',fill:'none',style:{flex:'0 0 auto'}},
       h('path',{key:'a',d:'M130.8 664.2C131.131 664.2 131.4 664.469 131.4 664.8V669.6C131.4 669.932 131.131 670.2 130.8 670.2C130.469 670.2 130.2 669.932 130.2 669.6V664.8C130.2 664.469 130.469 664.2 130.8 664.2Z',fill:''+TC+''}),
       h('path',{key:'b',d:'M131.6 672C131.6 672.442 131.242 672.8 130.8 672.8C130.358 672.8 130 672.442 130 672C130 671.558 130.358 671.2 130.8 671.2C131.242 671.2 131.6 671.558 131.6 672Z',fill:TC}),
       h('path',{key:'c',fillRule:'evenodd',clipRule:'evenodd',d:'M130.8 660.2C130.236 660.2 129.721 660.355 129.159 660.616C128.614 660.869 127.984 661.243 127.196 661.71L126.593 662.066C125.804 662.534 125.174 662.907 124.689 663.264C124.187 663.633 123.801 664.011 123.523 664.506C123.244 665 123.119 665.529 123.058 666.156C123 666.765 123 667.509 123 668.445V669.155C123 670.091 123 670.836 123.058 671.444C123.119 672.071 123.244 672.6 123.523 673.095C123.801 673.59 124.187 673.968 124.689 674.337C125.174 674.694 125.804 675.067 126.593 675.534L127.196 675.891C127.984 676.358 128.614 676.731 129.159 676.984C129.721 677.245 130.236 677.4 130.8 677.4C131.364 677.4 131.879 677.245 132.441 676.984C132.986 676.731 133.616 676.358 134.404 675.891L135.007 675.534C135.796 675.067 136.426 674.694 136.911 674.337C137.413 673.968 137.799 673.59 138.077 673.095C138.356 672.6 138.481 672.071 138.542 671.444C138.6 670.836 138.6 670.091 138.6 669.155V668.445C138.6 667.509 138.6 666.765 138.542 666.156C138.481 665.529 138.356 665 138.077 664.506C137.799 664.011 137.413 663.633 136.911 663.264C136.426 662.907 135.796 662.534 135.007 662.066L134.404 661.71C133.616 661.243 132.986 660.869 132.441 660.616C131.879 660.355 131.364 660.2 130.8 660.2ZM127.78 662.758C128.602 662.272 129.181 661.929 129.665 661.705C130.136 661.486 130.473 661.4 130.8 661.4C131.127 661.4 131.464 661.486 131.935 661.705C132.419 661.929 132.998 662.272 133.82 662.758L134.369 663.083C135.19 663.57 135.769 663.913 136.201 664.231C136.621 664.54 136.865 664.798 137.032 665.094C137.199 665.392 137.296 665.739 137.347 666.271C137.399 666.815 137.4 667.503 137.4 668.475V669.125C137.4 670.098 137.399 670.785 137.347 671.329C137.296 671.861 137.199 672.209 137.032 672.506C136.865 672.802 136.621 673.06 136.201 673.37C135.769 673.687 135.19 674.031 134.369 674.517L133.82 674.842C132.998 675.329 132.419 675.671 131.935 675.896C131.464 676.115 131.127 676.2 130.8 676.2C130.473 676.2 130.136 676.115 129.665 675.896C129.181 675.671 128.602 675.329 127.78 674.842L127.231 674.517C126.41 674.031 125.831 673.687 125.399 673.37C124.979 673.06 124.735 672.802 124.568 672.506C124.401 672.209 124.304 671.861 124.253 671.329C124.201 670.785 124.2 670.098 124.2 669.125V668.475C124.2 667.503 124.201 666.815 124.253 666.271C124.304 665.739 124.401 665.392 124.568 665.094C124.735 664.798 124.979 664.54 125.399 664.231C125.831 663.913 126.41 663.57 127.231 663.083L127.78 662.758Z',fill:TC})),
-    h('span',{key:'tx',style:{whiteSpace:'normal'}}, typeof this.state.toast==='string'?this.eng.t(this.state.toast):this.state.toast)); }
+    h('span',{key:'tx',style:{whiteSpace:'normal'}}, msg)); }
 
   renderApp(){
     const s=this.state.screen;
@@ -2561,7 +2593,7 @@ class Component extends DCLogic {
     else if(s==='pass') body=this.passScreen();
     else if(s==='tap') body=this.tapScreen();
     const showNav = s!=='combat' && s!=='result' && s!=='vendor' && s!=='vendorMenu' && s!=='lootmanage' && s!=='sortieLoad' && s!=='returnheal' && s!=='pass' && s!=='tap' && s!=='hideout' && s!=='hideFac' && s!=='disk' && s!=='diskInsert' && s!=='decode' && s!=='binder' && s!=='craft' && s!=='disa' && s!=='rsrep' && s!=='rsmod' && s!=='rsenh' && s!=='testlab' && s!=='quest' && s!=='comms';
-    return this.phone(body, this.toastEl(), showNav?this.nav():null, this.state.modalZone?this.zoneModal():null, this.state.sel?this.itemSheet():null, this.state.repairSel?this.repairConfirm():null, this.state.repairResult?this.repairResultModal():null, this.state.combatSheet?this.combatSheet():null, this.state.buySel?this.buySheet():null, this.state.sellSel?this.sellSheet():null, (this.state.apr&&this.state.apr.preview)?this.aprSheet():null, this.state.notice?this.noticeModal():null, this.state.upgFac?this.upgSheet():null, this.state.cardPop?this.cardPopSheet():null, this.state.statPop?this.statPopSheet():null, this.state.tuto?this.tutoOverlay():null, this.state.wake?this.wakeOverlay():null, this.state.langPick?this.langPickOverlay():null, this.state.prologue?this.prologueOverlay():null, this.storyGuideOverlay(), this.radioOverlay(), this.diaryOverlay(), this.state.fang?this.fangLayer():null, s==='comms'?this.commsCap():null);
+    return this.phone(body, this.toastEl(), this.tutoHintEl(), showNav?this.nav():null, this.state.modalZone?this.zoneModal():null, this.state.sel?this.itemSheet():null, this.state.repairSel?this.repairConfirm():null, this.state.repairResult?this.repairResultModal():null, this.state.combatSheet?this.combatSheet():null, this.state.buySel?this.buySheet():null, this.state.sellSel?this.sellSheet():null, (this.state.apr&&this.state.apr.preview)?this.aprSheet():null, this.state.notice?this.noticeModal():null, this.state.upgFac?this.upgSheet():null, this.state.cardPop?this.cardPopSheet():null, this.state.statPop?this.statPopSheet():null, this.state.tuto?this.tutoOverlay():null, this.state.wake?this.wakeOverlay():null, this.state.langPick?this.langPickOverlay():null, this.state.prologue?this.prologueOverlay():null, this.storyGuideOverlay(), this.radioOverlay(), this.diaryOverlay(), this.state.fang?this.fangLayer():null, s==='comms'?this.commsCap():null);
   }
 
   // ---- safehouse ----
