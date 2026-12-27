@@ -1,8 +1,8 @@
 // RL Prototype — pure game engine. No DOM.
 // Data source is swappable: starts from the bundled snapshot, can be replaced
 // live via setDATA() (e.g. a fresh Google-Sheets fetch).
-import { DATA as FALLBACK } from './data/game-data.js?v=val87';
-import { buildIndex } from './sheet-loader.js?v=val90';   // ★sheet-loader를 가리키는 곳은 **둘**이다 — 여기와 rl.dc.html의 import().
+import { DATA as FALLBACK } from './data/game-data.js?v=val88';
+import { buildIndex } from './sheet-loader.js?v=val91';   // ★sheet-loader를 가리키는 곳은 **둘**이다 — 여기와 rl.dc.html의 import().
 //   이 줄이 val11에 멈춰 있어 모듈이 **두 벌**(val11·val20) 받아졌고, val11 쪽은 브라우저 캐시의 옛 파일이라
 //   engine이 **옛 buildIndex**를 쓰고 그 안의 옛 번들까지 또 받았다(2026-09-22 발견). 두 곳을 항상 같이 올릴 것.
 
@@ -181,9 +181,6 @@ const V3_STRINGS = {
   appraise_execute:['감정하기','Appraise'], 
   item_slot_weapon:['무기','Weapon'], item_slot_armor:['방어구','Armor'],
   socket_label:['소켓','Socket'],
-  search_failed_title:['전리품 획득 실패','No loot found'],
-  search_failed_desc:['시체에서 아무것도 찾을 수 없었다.','Found nothing on the body.'],
-  search_failed_cat:['실패','FAILED'],
   item_desc_label:['아이템 설명','Item description'],
   item_head:['투구','Head'], item_body:['갑옷','Body'], item_hands:['장갑','Gloves'], item_feet:['신발','Footwear'], item_food:['음식','Food'],
   item_junk:['정크','Junk'], item_quest:['퀘스트','Quest'], item_key:['키','Key'],
@@ -191,7 +188,6 @@ const V3_STRINGS = {
   common_me:['나','Me'],
   stat_max_dur:['최대 내구도','Max Durability'], stat_growth_tags:['성장 태그','Growth Tags'],
   item_liquor:['술','Liquor'], item_module:['모듈','Module'], item_data:['데이터','Data'],
-  pvp_cold_chip:['콜드데이터','Cold Data'], pvp_grade_survivor:['생존자','Survivor'],
   // 장비 재질 — 시트 UIString(mat_*)이 정본. 시트를 못 읽는 로컬·장애 때 키가 그대로 새는 걸 막는다.
   mat_metal:['금속','Metal'], mat_wood:['목재','Wood'],
   mat_fabric:['섬유','Fabric'], mat_synthetic:['합성','Synthetic'],
@@ -363,7 +359,7 @@ function seedOpt(kind, key, w, a){
 // 성장 태그 개수 롤 — 1개/2개 확률이 서로 독립(롤 1회로 갈라짐). 무기·투구·갑옷·장신구 공통.
 // ★ 감정과 무관하다: 드랍 시점에 확정·공개된다(2026-08-25). 도수는 수치 옵션에만 작용하므로
 //   성장 태그를 감정에 묶어두면 "좋은 술을 쓰면 태그가 잘 나온다"는 잘못된 학습을 부른다.
-// 히든(IsHidden)·PvP(IsPvP) 존 드랍은 _rare 확률을 쓴다. 두 태그의 스탯은 각각 독립 랜덤(같은 스탯 = 1/4).
+// 히든(IsHidden)·성장 태그 우대(RareTag) 존 드랍은 _rare 확률을 쓴다. 두 태그의 스탯은 각각 독립 랜덤(같은 스탯 = 1/4).
 function rollGrowthTags(rare){
   const p2 = clamp(N(rare ? C.growth_tag_chance_2_rare : C.growth_tag_chance_2, rare ? 0.03 : 0.01), 0, 1);
   const p1 = clamp(N(rare ? C.growth_tag_chance_1_rare : C.growth_tag_chance_1, rare ? 0.2 : 0.15), 0, 1);
@@ -884,6 +880,7 @@ export function talismanStatMods(prof, hpFrac) {
   const mods = {};
   const list = (prof && prof.talismans) || [];
   for (const e of list) {
+    if (e.trigger === 'always' && e.effect === 'damage_trade') { mods.damage_taken = (mods.damage_taken || 1) * (1 + e.triggerValue); continue; }
     if (e.effect !== 'stat_buff' || e.trigger !== 'hp_threshold') continue;
     const ok = e.compare === 'gte' ? hpFrac >= e.triggerValue : e.compare === 'lte' ? hpFrac <= e.triggerValue : false;
     if (!ok) continue;
@@ -947,6 +944,9 @@ const DEFAULT_TPL = {
   loot: '적에게서 무언가를 획득했다.',
   talisman_extra: '⟪징표⟫ 연격',
   talisman_heal: '⟪징표⟫ 처치 회복 +{Amount} · HP {CurrentHP}',
+  talisman_reflect: '(반사 −{Damage})',
+  talisman_endure: '⟪징표⟫ 쓰러지지 않고 버텼다 · HP {CurrentHP}',
+  talisman_delay: '⟪징표⟫ {Target}의 첫 공격이 늦어진다. (+{Delay}s)',
   start_object: '{MonsterName} 발견. 제한시간 {TimeLimit}s 안에 부숴라.',
   win_object: '{MonsterName} 이(가) 부서졌다. ({Elapsed}s)',
   timeout_object: '제한시간 초과 — {MonsterName} 을(를) 부수지 못했다.',
@@ -981,6 +981,9 @@ const DEFAULT_TPL_EN = {
   loot: 'Recovered something from the enemy.',
   talisman_extra: '⟪Charm⟫ extra strike',
   talisman_heal: '⟪Charm⟫ kill heal +{Amount} · HP {CurrentHP}',
+  talisman_reflect: '(reflected −{Damage})',
+  talisman_endure: '⟪Charm⟫ refused to fall · HP {CurrentHP}',
+  talisman_delay: "⟪Charm⟫ {Target}'s first attack is delayed. (+{Delay}s)",
   start_object: 'Found {MonsterName}. Break it within {TimeLimit}s.',
   win_object: '{MonsterName} broke apart. ({Elapsed}s)',
   timeout_object: 'Time out — failed to break {MonsterName}.',
@@ -1011,7 +1014,7 @@ export function simulateCombat(pProf, mProf, playerHpStart) {
   const log = [];
   const A = { ...pProf, hp: playerHpStart != null ? playerHpStart : pProf.maxHp, side: 'player', next: 0, stunEnd: -1, bleed: [], ruptureStacks: 0, ruptureUntil: 0, exposeStacks: 0, exposeUntil: 0 };
   const B = { ...mProf, hp: mProf.maxHp, side: 'monster', next: 0, stunEnd: -1, bleed: [], ruptureStacks: 0, ruptureUntil: 0, exposeStacks: 0, exposeUntil: 0 };
-  // 상성 — 몬스터만(플레이어·PvP 봇·오브제는 1). 대상이 받는 강도 배율을 전투 시작에 한 번 읽는다.
+  // 상성 — 몬스터만(플레이어·오브제는 1). 대상이 받는 강도 배율을 전투 시작에 한 번 읽는다.
   B.aff = (mProf.passive || !mProf.category) ? {} : { bleed: affinityOf(mProf.category, 'bleed'), stun: affinityOf(mProf.category, 'stun'), pierce: affinityOf(mProf.category, 'pierce'), rupture: affinityOf(mProf.category, 'rupture'), shock: affinityOf(mProf.category, 'shock') };
   const triggers = { hitsLanded: 0, evades: 0, hitsTaken: 0, critsLanded: 0 };
   const ME = uiT('common_me');
@@ -1050,7 +1053,7 @@ export function simulateCombat(pProf, mProf, playerHpStart) {
   }
 
   // --- 부적(Talisman) 효과 정규화 · 플레이어 A 전용 ---
-  const TAL = { firstCrit: 0, speed: [], dmgTaken: [], onHitExtra: [], onKillHeal: 0, nth: [], critSpeed: [], foeStatus: [], foeHpMax: [], critAdd: [] };
+  const TAL = { firstCrit: 0, speed: [], dmgTaken: [], onHitExtra: [], onKillHeal: 0, nth: [], critSpeed: [], foeStatus: [], foeHpMax: [], critAdd: [], reflect: 0, endure: 0, foeDelay: 0, dealt: 1 };
   for (const e of (pProf.talismans || [])) {
     if (e.trigger === 'combat_start' && e.effect === 'guaranteed_crit') TAL.firstCrit += Math.max(1, e.value || 1);
     else if (e.trigger === 'hp_threshold' && e.effect === 'stat_buff' && e.stat === 'attack_speed') TAL.speed.push({ cmp: e.compare, thr: e.triggerValue, mult: 1 + e.value });
@@ -1063,13 +1066,30 @@ export function simulateCombat(pProf, mProf, playerHpStart) {
     else if (e.trigger === 'foe_status' && e.effect === 'stat_buff' && e.stat === 'damage_dealt') TAL.foeStatus.push(1 + e.value);              // 상태이상 걸린 적에게 주는 피해↑
     else if (e.trigger === 'foe_hp_threshold' && e.effect === 'stat_buff' && e.stat === 'max_attack') TAL.foeHpMax.push({ cmp: e.compare, thr: e.triggerValue, add: e.value }); // 적 HP 조건 시 최대공격력↑
     else if (e.trigger === 'hp_threshold' && e.effect === 'stat_buff' && e.stat === 'crit_chance') TAL.critAdd.push({ cmp: e.compare, thr: e.triggerValue, add: e.value });  // 내 HP 조건 시 크리 수치↑
+    // --- 송신탑 고유 징표(2026-12-27) ---
+    else if (e.trigger === 'on_hurt' && e.effect === 'reflect_pct') TAL.reflect += e.value;                                    // 직접 맞은 피해의 N%를 되돌린다(방어 무시 · 출혈 틱·감전 추가 피해·쓰러지는 일격은 제외)
+    else if (e.trigger === 'fatal_hit' && e.effect === 'endure') TAL.endure += Math.max(1, Math.round(e.value || 1));          // 전투당 N회, 쓰러질 공격을 HP 1로 버틴다(출혈 틱은 못 버틴다)
+    else if (e.trigger === 'combat_start' && e.effect === 'foe_delay') TAL.foeDelay += Math.max(0, e.value);                   // 상대 첫 공격 N초 지연
+    else if (e.trigger === 'always' && e.effect === 'damage_trade') { TAL.dealt *= 1 + e.value; TAL.dmgTaken.push({ cmp: 'gte', thr: 0, mult: 1 + e.triggerValue }); }   // 주는 피해 +EffectValue · 받는 피해 +TriggerValue
   }
   let hitCnt = 0, critBuffLeft = 0, critBuffMult = 1;
-  let firstCritLeft = TAL.firstCrit;
+  let firstCritLeft = TAL.firstCrit, endureLeft = TAL.endure;
+  if (TAL.foeDelay > 0 && !OBJ) { B.next += TAL.foeDelay; push('player', 'extra', logTpl('talisman_delay', { Target: mProf.name, Delay: +TAL.foeDelay.toFixed(1) })); }
+  // 버티기 — 이번 피해로 쓰러질 거면 HP 1이 남는 만큼만 받는다. 반환 = 실제 피해.
+  let endured = false;
+  const endureCut = (d) => { if (endureLeft > 0 && A.hp > 0 && A.hp - d <= 0) { endureLeft--; endured = true; return Math.max(0, A.hp - 1); } return d; };
+  const endureLog = () => { if (!endured) return; endured = false; push('player', 'extra', logTpl('talisman_endure', { CurrentHP: Math.max(1, Math.round(A.hp)) })); };
   const hpFrac = () => (A.maxHp > 0 ? A.hp / A.maxHp : 0);
   const cmpOk = (cmp, frac, thr) => cmp === 'gte' ? frac >= thr : cmp === 'lte' ? frac <= thr : false;
   const playerSpeed = () => { let m = 1; for (const s of TAL.speed) if (cmpOk(s.cmp, hpFrac(), s.thr)) m *= s.mult; if (critBuffLeft > 0) m *= critBuffMult; return A.atkSpeed * m; };
   const playerDmgTakenMult = () => { let m = 1; for (const d of TAL.dmgTaken) if (cmpOk(d.cmp, hpFrac(), d.thr)) m *= d.mult; return m; };
+
+  function killHeal() {
+    if (B.passive || !(TAL.onKillHeal || N(A.killHealPct) > 0)) return;
+    const heal = A.maxHp * (TAL.onKillHeal + N(A.killHealPct) / 100);
+    A.hp = Math.min(A.maxHp, A.hp + heal);
+    push('player', 'heal', logTpl('talisman_heal', { Amount: heal.toFixed(0), CurrentHP: Math.round(A.hp) }));
+  }
 
   // 타격 처리(명중→데미지→크리→관통→상태이상). 일반 공격 = opts 없이 호출(기존 동작 동일).
   // 추가타(부적)는 allowExtra:false로 재귀 1회 — 재프록·시간소모 없음.
@@ -1113,14 +1133,22 @@ export function simulateCombat(pProf, mProf, playerHpStart) {
       if (cut > 0) final = Math.max(1, final - cut);
     }
     if (N(actor.hitBonus) > 0) final += N(actor.hitBonus) * exposeMult(foe, t);   // 추가 타격 피해: 방어 무시(약점 노출은 받는다)
-    if (N(foe.dmgCutPct) > 0) final *= 1 - clamp(N(foe.dmgCutPct), 0, 60) / 100;   // 받는 피해 감소 % — 플레이어·PvP 봇 공통(몬스터는 필드 없음 = 0)
+    if (N(foe.dmgCutPct) > 0) final *= 1 - clamp(N(foe.dmgCutPct), 0, 60) / 100;   // 받는 피해 감소 % — 플레이어만(몬스터는 필드 없음 = 0)
+    if (actor === A) final *= TAL.dealt;
+    if (foe === A) final = endureCut(final);
     foe.hp -= final;
+    let refl = 0;
+    if (foe === A && TAL.reflect > 0 && A.hp > 0 && !endured) { refl = final * TAL.reflect; actor.hp -= refl; }   // 같은 줄에 붙여 로그가 늘지 않게(꼬리 = 흐린 글자)
     if (actor.side === 'player') triggers.hitsLanded++;
     if (foe.side === 'player') triggers.hitsTaken++;
     let text = logTpl(isCrit ? 'crit' : hitLineId(), { Attacker: nm, Target: fnm, Damage: final.toFixed(0), TargetHP: Math.max(0, foe.hp).toFixed(0), TargetMaxHP: foe.maxHp });
     if (pierceFrac > 0) text += logTpl('pierce_suffix', { PiercePct: (pierceFrac * 100).toFixed(0) });
     if (opts.talismanCrit) text += (LANG === 'en' ? '  ⟪Token⟫' : '  ⟪징표⟫');
-    push(actor.side, isCrit ? 'crit' : 'hit', text, rupM < 1 ? { rup: +(1 - rupM).toFixed(2), dmg: +final.toFixed(2) } : { dmg: +final.toFixed(2) });   // rup = 약화율(연출: 약해진 타격 숫자 색) · dmg = 실제 피해(소수 · 정비대 성능 시험 집계 11-02)
+    const reflTail = refl > 0 ? logTpl('talisman_reflect', { Damage: Math.max(1, Math.round(refl)) }) : '';
+    if (reflTail) text += ' ' + reflTail;
+    push(actor.side, isCrit ? 'crit' : 'hit', text, { ...(rupM < 1 ? { rup: +(1 - rupM).toFixed(2) } : {}), dmg: +final.toFixed(2), ...(reflTail ? { tail: reflTail } : {}) });   // rup = 약화율(연출: 약해진 타격 숫자 색) · dmg = 실제 피해(소수 · 정비대 성능 시험 집계 11-02)
+    if (foe === A) endureLog();
+    if (refl > 0 && actor.hp <= 0) { killHeal(); return; }   // 되돌린 피해로 쓰러졌다 — 상태이상은 걸지 않는다
 
     // status application (옛 관통은 위 피해 계산 경로에서 이미 처리됨)
     if (actor.attribute && !foe.passive && (actor.attribute !== 'pierce' || pierceExpose()) && foe.hp > 0 && !immune(foe, actor.attribute)) {
@@ -1173,19 +1201,17 @@ export function simulateCombat(pProf, mProf, playerHpStart) {
           let extra = (actor.minAtk + actor.maxAtk) / 2 * N(s?.Value, 0.5) * am * rupM * exposeMult(foe, t);
           if (foe === A) extra *= playerDmgTakenMult();
           if (N(foe.dmgCutPct) > 0) extra *= 1 - clamp(N(foe.dmgCutPct), 0, 60) / 100;
+          if (foe === A) extra = endureCut(extra);
           foe.hp -= extra;
           const mk = statusMsg('status_shock_msg', 'status_shock_tail', { Target: fnm, Damage: extra.toFixed(0) }, fl);
           push(actor.side, 'status', mk.text, { status: 'shock', dmg: +extra.toFixed(2), tail: mk.tail, aff: am > 1 ? 'weak' : (am < 1 ? 'resist' : undefined) });
+          if (foe === A) endureLog();
         }
       }
     }
 
     // 부적: 처치 회복 (플레이어가 몬스터 처치 시 — 이번 전투 종료 후 HP로 이월)
-    if (actor === A && foe === B && foe.hp <= 0 && !foe.passive && (TAL.onKillHeal || N(A.killHealPct) > 0)) {
-      const heal = A.maxHp * (TAL.onKillHeal + N(A.killHealPct) / 100);
-      A.hp = Math.min(A.maxHp, A.hp + heal);
-      push('player', 'heal', logTpl('talisman_heal', { Amount: heal.toFixed(0), CurrentHP: Math.round(A.hp) }));
-    }
+    if (actor === A && foe === B && foe.hp <= 0) killHeal();
     // 부적: 추가타 (플레이어 타격 후 · 대상 생존 · 재프록/시간소모 없음)
     if (opts.allowExtra && actor === A && foe.hp > 0 && TAL.onHitExtra.length) {
       for (const ex of TAL.onHitExtra) {
@@ -1435,8 +1461,15 @@ export function depthMult(grade, depth) {
   const a = configList('depth_curve_' + String(grade || '').trim().toLowerCase());
   return a ? a[Math.min(d, a.length) - 1] : 1;
 }
+// 이름 있는 생존자(송신탑 4인 · 2026-12-27) — SpawnTable.UnlockQuest에 퀘스트 ID가 있는 행.
+// 그 퀘스트를 끝낸 뒤에만, 카드 1장마다 SpawnChance% **고정**(깊이 배율·정규화 없음)으로 먼저 굴린다. 일반 분포에는 끼지 않는다.
+export function spawnQuest(r) { const q = String((r && r.UnlockQuest) || '').trim(); return (q && q !== '-') ? q : ''; }
+export function namedSpawns(zoneId, done) {
+  return (DATA.spawnTable || []).filter(r => r.ZoneID === zoneId && byId.monster[r.MonsterID] && spawnQuest(r) && done && done[spawnQuest(r)])
+    .map(r => ({ id: r.MonsterID, chance: N(r.SpawnChance) })).filter(d => d.chance > 0);
+}
 export function spawnDistribution(zoneId, bossUp = 0, depth = 0) {
-  const rows = (DATA.spawnTable || []).filter(r => r.ZoneID === zoneId && byId.monster[r.MonsterID]);
+  const rows = (DATA.spawnTable || []).filter(r => r.ZoneID === zoneId && byId.monster[r.MonsterID] && !spawnQuest(r));
   if (!rows.length) return null;
   const base = rows.find(r => N(r.IsBase) === 1);
   const specials = rows.filter(r => N(r.IsBase) !== 1);
@@ -1458,14 +1491,15 @@ export function spawnDistribution(zoneId, bossUp = 0, depth = 0) {
 }
 // DANGER 칩 값(%) — 다음 전투 카드 1장이 Unique·Special·Boss로 나올 확률. 굴림과 같은 spawnDistribution을 쓴다.
 // 깊은 전투에서 스페셜 합이 100을 넘으면 기본 몫이 0이 되고 합계로 정규화된다(drawMonster와 같다).
-export function dangerPct(zoneId, bossUp = 0, depth = 0) {
+export function dangerPct(zoneId, bossUp = 0, depth = 0, done = null) {
   const dist = spawnDistribution(zoneId, bossUp, depth);
   if (!dist || !dist.length) return null;
   const total = dist.reduce((s, d) => s + d.chance, 0);
   if (total <= 0) return null;
   const hi = dist.filter(d => ['Unique', 'Special', 'Boss'].includes(String((byId.monster[d.id] || {}).Grade || '').trim()))
     .reduce((s, d) => s + d.chance, 0);
-  return hi / total * 100;
+  const nm = Math.min(100, namedSpawns(zoneId, done).reduce((s, d) => s + d.chance, 0));   // 이름 있는 생존자도 고위험(먼저 굴린다)
+  return nm + (100 - nm) * hi / total;
 }
 // 0 LOW · 1 MID · 2 HIGH · 3 EXTREME — 경계 = Config danger_thresholds(기본 11,26,40)
 export function dangerLevel(pct) {
@@ -1474,7 +1508,8 @@ export function dangerLevel(pct) {
   return Math.min(lv, 3);
 }
 // one weighted draw; falls back to any same-zone/legacy monster if no table
-export function drawMonster(zoneId, bossUp = 0, depth = 0) {
+export function drawMonster(zoneId, bossUp = 0, depth = 0, done = null) {
+  { let x = Math.random() * 100; for (const d of namedSpawns(zoneId, done)) { x -= d.chance; if (x < 0) return d.id; } }
   const dist = spawnDistribution(zoneId, bossUp, depth);
   if (!dist || !dist.length) {
     const pool = DATA.monsters.filter(m => String(m.SpawnZones || '').split(',').map(s => s.trim()).includes(zoneId));
@@ -1488,8 +1523,8 @@ export function drawMonster(zoneId, bossUp = 0, depth = 0) {
 }
 // n independent draws (cards may repeat) for the pre-combat card pick
 // depth = 이번에 뽑는 카드가 몇 번째 전투인지(1부터) — 깊이 배율용
-export function drawCards(zoneId, n, bossUp = 0, depth = 0) {
-  const out = []; for (let i = 0; i < Math.max(1, n); i++) out.push(drawMonster(zoneId, bossUp, depth)); return out;
+export function drawCards(zoneId, n, bossUp = 0, depth = 0, done = null) {
+  const out = []; for (let i = 0; i < Math.max(1, n); i++) out.push(drawMonster(zoneId, bossUp, depth, done)); return out;
 }
 
 // ---------- loot ----------
@@ -1509,8 +1544,8 @@ function pickMember(members){
 export function rollLoot(monsterId, zoneId) {
   const zone = zoneId ? byId.zone[zoneId] : null;
   const mult = zone ? N(zone.UnappraisedMult, 1) : 1;
-  // 성장 태그 확률은 존 등급(히든·PvP)으로만 갈린다 — UnappraisedMult(1~3)를 재사용하면 태그가 폭주한다.
-  const rareZone = !!(zone && (N(zone.IsHidden) || N(zone.IsPvP)));
+  // 성장 태그 확률은 존 표시(IsHidden·RareTag)로만 갈린다 — UnappraisedMult(1~3)를 재사용하면 태그가 폭주한다.
+  const rareZone = !!(zone && (N(zone.IsHidden) || N(zone.RareTag)));
   const out = [];
   const push = (id, n) => { const ex = out.find(o => o.id === id); if (ex) ex.qty += n; else out.push({ id, qty: n, unappraisedMult: mult, rareZone }); };
   for (const r of DATA.lootTable) {
@@ -1665,110 +1700,6 @@ export function substUsbTokens(s, u){
   const mats = parseMaterials(u.RequiredMaterials).map(m => anyName(m.id) + ' ' + m.qty + '개').join(', ');
   const names = usbGrants(u).map(g => statName(g.stat)).filter(Boolean).join(', ');
   return s.replace(/\{USB\}/g, tr(u, 'Name') || '').replace(/\{MAT\}/g, mats).replace(/\{STAT\}/g, names).replace(/\{MIN\}/g, String(N(u.UploadMinutes, 1)));
-}
-
-// ---------- ColdData (비대칭 PvP · DEV_HANDOFF §6-6) ----------
-const midVal = (a, b) => { const m = (N(a) + N(b)) / 2; return (Number.isInteger(N(a)) && Number.isInteger(N(b))) ? Math.round(m) : Math.round(m * 10) / 10; };   // 소수 범위(장신구 치명 배율 등)는 0.1 단위 — 반올림하면 0이 됐다(11-12)
-// 장비 인스턴스 토큰: "베이스 / 접두 / 접미 / 현재내구 / 최대내구" ('-' = 빈 값)
-export function parseGearToken(token){
-  const parts = String(token == null ? '' : token).split('/').map(s => s.trim());
-  const id = parts[0];
-  if (!id || id === '-') return null;
-  const w = byId.weapon[id], a = byId.armor[id], af = byId.artifact[id];
-  const src = w || a || af || byId.item[id]; if (!src) return null;
-  const kind = w ? 'weapon' : a ? 'armor' : af ? 'artifact' : 'item';
-  const baseMax = N(src.MaxDurability);
-  const inst = { uid: 'u' + (_uid++), id, kind, qty: 1,
-    dur: (parts[3] && parts[3] !== '-') ? N(parts[3], baseMax) : baseMax,
-    maxDur: (parts[4] && parts[4] !== '-') ? N(parts[4], baseMax) : baseMax };
-  if (w){ inst.minAtk = midVal(w.MinAtk_Low, w.MinAtk_High); inst.maxAtk = midVal(w.MaxAtk_Low, w.MaxAtk_High); }
-  else if (a){ inst.def = midVal(a.Def_Low, a.Def_High); }
-  else if (af){ inst.stat1 = midVal(af.Value1_Low, af.Value1_High); if (af.Stat2 && af.Stat2 !== '-') inst.stat2 = midVal(af.Value2_Low, af.Value2_High); }
-  inst.affixes = [];
-  for (const [pos, type] of [[1, 'prefix'], [2, 'suffix']]){
-    const aid = parts[pos]; if (!aid || aid === '-') continue;
-    const row = (DATA.affixes || []).find(x => x.AffixID === aid); if (!row) continue;
-    inst.affixes.push({ affixId: row.AffixID, name: row.AffixName_KR, type, target: row.TargetStat, targetKr: row.TargetStat_KR, value: midVal(row.Value_Min, row.Value_Max) });
-  }
-  return inst;
-}
-export function coldGear(bot){
-  // Hands·Feet 열은 시트에 아직 없을 수 있다(없으면 빈 칸) — 플레이어와 같은 4부위 방어구 규칙(2026-10-21)
-  return { weapon: parseGearToken(bot.Weapon), head: parseGearToken(bot.Helmet), body: parseGearToken(bot.Armor), hands: parseGearToken(bot.Hands), feet: parseGearToken(bot.Feet), artifact1: parseGearToken(bot.Artifact1), artifact2: parseGearToken(bot.Artifact2) };
-}
-export function coldEquippedList(bot){ return Object.values(coldGear(bot)).filter(Boolean); }
-// PvP 상품 — 봇 장비(토큰 모양: rolls·소켓·성장 태그 없음)를 플레이어용 정식 인스턴스로 새로 만든다(11-12).
-//   예전엔 토큰 모양 그대로 넘겨 장착해도 공격력·방어가 0이었고, 다음 로드의 복구(rebuild)가 통째로 새 물건으로 바꿨다.
-//   내구도만 봇이 쓰던 값을 잇고(새 최대치 안에서), 장신구는 봇이 차던 수치를 그대로 둔다.
-export function cloneGearInstance(inst){
-  if (!inst || !(byId.weapon[inst.id] || byId.armor[inst.id] || byId.artifact[inst.id])) return { ...inst, uid: nextUid() };
-  const c = mkInstance(inst.id, 1, {});
-  if (c.maxDur > 0 && inst.maxDur > 0) c.dur = Math.max(1, Math.min(c.maxDur, Math.round(c.maxDur * N(inst.dur, inst.maxDur) / inst.maxDur)));
-  if (c.kind === 'artifact'){ if (inst.stat1 != null) c.stat1 = inst.stat1; if (inst.stat2 != null) c.stat2 = inst.stat2; }
-  return c;
-}
-// ColdData 봇의 전투 프로필 — playerProfile과 동일한 파생 경로 (1차 스탯 + 장비 + 접사 + 아티팩트)
-export function coldProfile(bot){
-  const gear = coldGear(bot);
-  const w = functional(gear.weapon) ? gear.weapon : null; const wd = w ? byId.weapon[w.id] : null;
-  // 방어구 4부위 — playerProfile과 같은 규칙(파손 = 효과 없음 · 장갑은 고정 적중 Armor.Accuracy)
-  const armorInsts = [gear.head, gear.body, gear.hands, gear.feet].filter(functional);
-  const armorRows = armorInsts.map(a => byId.armor[a.id]).filter(Boolean);
-  const primAdd = { str: 0, dex: 0, vit: 0, will: 0 }; const secAdd = {};
-  const addStat = (key, val) => { if (!key || key === '-' || val == null || val === '') return; const pk = PRIM[key]; if (pk) primAdd[pk] += N(val); else secAdd[key] = (secAdd[key] || 0) + N(val); };
-  for (const inst of [w, ...armorInsts]){
-    if (!inst || !inst.affixes) continue;
-    for (const x of inst.affixes) addStat(x.target, x.value);
-  }
-  for (const inst of [gear.artifact1, gear.artifact2]){
-    if (!inst || !functional(inst)) continue;   // 상대 봇도 동일 — 파손 장신구는 효과 없음(playerProfile과 대칭)
-    const ar = byId.artifact[inst.id]; if (!ar) continue;
-    addStat(ar.Stat1, inst.stat1); addStat(ar.Stat2, inst.stat2);
-  }
-  const p = { str: N(bot.Str, 1) + primAdd.str, dex: N(bot.Dex, 1) + primAdd.dex, vit: N(bot.Vit, 1) + primAdd.vit, will: N(bot.Will, 1) + primAdd.will };
-  const sec = deriveSecondary(p);
-  const armorDef = armorInsts.reduce((s, a) => s + (a.def ?? 0), 0);
-  const armorEva = armorRows.reduce((s, r) => s + N(r.Evasion), 0);
-  const armorSR = armorRows.reduce((s, r) => s + N(r.StatusResist), 0);
-  const armorAcc = armorRows.reduce((s, r) => s + N(r.Accuracy), 0);
-  const speedMult = clamp(1 + p.dex * 0.015, 0.3, 3);
-  const sa = k => secAdd[k] || 0;
-  // 공격력 %(sec_dmg_pct)·공속 %(sec_atk_speed_pct)·피해 감소 %·크리 배수·추가 타격·처치 회복 — playerProfile과 같은 식(2026-10-21 대칭 맞춤)
-  const dmgM = 1 + sa('sec_dmg_pct') / 100;
-  return {
-    name: tr(bot, 'Name') || bot.ColdDataID || bot.ID, id: bot.ColdDataID || bot.ID, isUser: true, tier: bot.Tier, desc: tr(bot, 'Description'), gear,
-    maxHp: Math.round(sec.sec_max_hp + sa('sec_max_hp')),
-    minAtk: (sec.sec_min_atk + (w ? w.minAtk : 0) + sa('sec_min_atk')) * dmgM,
-    maxAtk: (sec.sec_max_atk + (w ? w.maxAtk : 1) + sa('sec_max_atk')) * dmgM,
-    defense: sec.sec_defense + armorDef + sa('sec_defense'),
-    atkSpeed: clamp((wd ? N(wd.AttackSpeed, 1) : 1) * speedMult * Math.max(0.2, 1 + sa('sec_atk_speed_pct') / 100), 0.2, 3),
-    accuracy: sec.sec_accuracy + (wd ? N(wd.Accuracy) : 0) + sa('sec_accuracy') + armorAcc,
-    evasion: sec.sec_evasion + armorEva + sa('sec_evasion'),
-    critChance: sec.sec_crit_chance + (wd ? N(wd.CritChance) : 0) + sa('sec_crit_chance'),
-    critResist: sec.sec_crit_resist + sa('sec_crit_resist'),
-    statusResist: sec.sec_status_resist + armorSR + sa('sec_status_resist'),
-    potency: wd ? N(wd.Potency) : 0,
-    attribute: (wd && wd.Attribute && wd.Attribute !== 'none') ? wd.Attribute : null,
-    weaponMaxDmg: w ? w.maxAtk : 2,
-    critMultBonus: sa('sec_crit_mult'),
-    hitBonus: sa('sec_hit_bonus'),
-    dmgCutPct: sa('sec_dmg_cut_pct'),
-    killHealPct: sa('sec_kill_heal_pct'),
-    // PvP는 상대가 콜드데이터라 Monster 탭 행이 없다 → 스태미너·제한시간을 Config로 관리(2026-08-26).
-    grade: t('pvp_grade_survivor'), staminaCost: N(C.pvp_stamina_cost, 3), timeLimit: N(C.pvp_time_limit, 60),
-  };
-}
-// 매칭: 순수 1차 스탯 총합 ±pvp_match_range, 같은 CityID. 범위 내 없으면 가장 가까운 후보로 폴백.
-export function pickColdOpponent(state, cityId){
-  let pool = (DATA.coldData || []).filter(b => String(b.CityID || '').trim() === String(cityId).trim());
-  if (!pool.length && (DATA.coldData || []).length){ console.warn('ColdData: no CityID match for', cityId, '— using full pool'); pool = DATA.coldData; }
-  if (!pool.length) return null;
-  const mySum = state.primary.str + state.primary.dex + state.primary.vit + state.primary.will;
-  const range = N(C.pvp_match_range, 10);
-  const sum = b => N(b.Str) + N(b.Dex) + N(b.Vit) + N(b.Will);
-  const fit = pool.filter(b => Math.abs(sum(b) - mySum) <= range);
-  const use = fit.length ? fit : pool.slice().sort((a, b) => Math.abs(sum(a) - mySum) - Math.abs(sum(b) - mySum)).slice(0, 2);
-  return use[Math.floor(Math.random() * use.length)];
 }
 
 // ===== 아지트 · 조립대(제작) =====

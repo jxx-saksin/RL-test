@@ -97,7 +97,6 @@
   @keyframes rlHitFlash{0%{opacity:0}10%{opacity:1}100%{opacity:0}}
   @keyframes rlShakeScreen{0%{transform:translate(0,0)}14%{transform:translate(-6px,4px)}28%{transform:translate(6px,-4px)}42%{transform:translate(-5px,3px)}58%{transform:translate(4px,-2px)}74%{transform:translate(-2px,1px)}100%{transform:translate(0,0)}}
   @keyframes rlVignette{0%{opacity:0}18%{opacity:1}100%{opacity:0}}
-  /* --- PvP 패배: 아이템 강탈 — 붉은 비네트 + Silk 잠식은 JS/WebGL(mountLossFx)로 구동 --- */
   @keyframes rlMiss{0%{opacity:0;transform:translate(-50%,5px)}22%{opacity:1;transform:translate(-50%,-4px)}78%{opacity:.9;transform:translate(-50%,-11px)}100%{opacity:0;transform:translate(-50%,-18px)}}
   @keyframes rlHpGlow{0%{filter:brightness(1);box-shadow:0 0 0 0 rgba(255,120,105,0)}16%{filter:brightness(2.2);box-shadow:0 0 9px 2px rgba(255,130,110,.95)}100%{filter:brightness(1);box-shadow:0 0 0 0 rgba(255,120,105,0)}}
   @keyframes rlBorderFlash{0%{opacity:0}10%{opacity:1}52%{opacity:1}100%{opacity:0}}
@@ -318,7 +317,7 @@ const RAID_SCREENS = ['combat','sortieLoad','result','lootmanage','returnheal','
 const TL_ART = { std:'testbag_std', arm:'testbag_arm', eva:'testbag_eva' };
 // '#rrggbb' → [r,g,b] 0~1 (WebGL uniform용) · 형식이 틀리면 fb(기본 흰색). 셰이더 연출 6곳이 각자 들고 있던 걸 합침.
 const hex01=(c,fb=[1,1,1])=>{ const m=/^#?([0-9a-f]{6})$/i.exec(String(c||'')); return m? [0,2,4].map(i=>parseInt(m[1].slice(i,i+2),16)/255) : fb; };
-// 카드 뒤집기 3층(회전틀·뒷면·앞면) 스타일 — 캐러셀 5곳(레이드 카드·도주·PvP·전리품 개봉·전리품 정리) 공용. flat = 뒤집기가 끝나 3D를 내린 상태.
+// 카드 뒤집기 3층(회전틀·뒷면·앞면) 스타일 — 캐러셀 4곳(레이드 카드·도주·전리품 개봉·전리품 정리) 공용. flat = 뒤집기가 끝나 3D를 내린 상태.
 //   ★visibility .275s = 회전(0.55s)의 절반 지점에서 면을 바꾼다(iOS backface 비침 대비). 값은 옮기기 전과 글자까지 같다.
 const flipRotS=(flat,rot)=>flat?{position:'relative',width:'100%',height:'100%'}:{position:'relative',width:'100%',height:'100%',transformStyle:'preserve-3d',WebkitTransformStyle:'preserve-3d',transition:'transform .55s cubic-bezier(.2,.8,.2,1)',transform:'rotateY('+rot+'deg)'};
 const flipBackS=(flat,flipped,img)=>{ const art=img?{background:T.s2,backgroundImage:'url(assets/art/card_back/'+img+'.webp)',backgroundSize:'cover',backgroundPosition:'center',border:'1px solid '+T.line2,borderRadius:8,boxShadow:'0 12px 36px rgba(0,0,0,.5)'}:{};
@@ -402,12 +401,11 @@ const CATKR = { Weapon:'무기', Head:'투구', Body:'갑옷', Hands:'장갑', F
 // (배포 시 index V만 올리면 html/js만 갱신되고 이미지는 옛 것이 남는다 — 2026-09-15 mall·houses 교체).
 const ZONE_ART_V = { city_01_mall:'?v=2', city_01_houses:'?v=2' };
 const zoneArt = (id) => 'assets/art/zones/'+id+'.webp'+(ZONE_ART_V[id]||'');
-const PVP_COLD_ART = 'assets/art/monsters/pvp_cold_user.webp', PVP_COLD_POS = '50% 32%';   // PvP 상대(ColdData 봇) 카드 공용 아트 — 얼굴 없는 실루엣 · 후드가 보이게 위쪽으로 맞춤(10-21)
 // 몬스터 아트 초점 — 기본은 가운데(프롬프트 규칙 = 얼굴이 세로 50%). 얼굴이 위로 치우친 그림만 여기 적는다(10-23 진압 외골격 = 머리가 위쪽 · 10-30 검침원).
-const MONSTER_ART_POS = { monster_riot_exosuit:'50% 14%', monster_meter_reader:'50% 22%' };
+const MONSTER_ART_POS = { monster_riot_exosuit:'50% 14%', monster_meter_reader:'50% 22%', monster_ines_roca:'50% 40%', monster_jo_jaeho:'50% 30%', monster_tobias_kranz:'50% 13%', monster_nadim_sarkar:'50% 30%' };
 // 아이템 카드 아트(340×190 가로 띠 = 정사각 그림의 가운데 56%)에서 핵심부가 위로 치우친 그림만 세로 위치를 올린다(10-28 · 감전 무기)
-const ITEM_ART_POS = { weapon_prod_baton:'50% 15%', weapon_accumulator_hammer:'50% 25%' };
-const MONSTER_ART = new Set(['monster_rooftop_lookout','monster_meter_reader','monster_patrol_k9','monster_cell_infected','monster_riot_exosuit','monster_betrayed_exile','monster_blind_zealot','monster_bloated_toad','monster_broken_hauler','monster_concrete_crow','monster_drifter_raider','monster_feral_dog','monster_feral_dogpack','monster_gutter_roach','monster_pale_lynx','monster_rogue_emergency','monster_rust_boar','monster_security_camera','monster_sewer_rat','monster_sewer_swarm','monster_smile_mannequin','monster_spore_gardener','monster_wandering_sentry','monster_abandoned_chihuahua',
+const ITEM_ART_POS = { weapon_prod_baton:'50% 15%', weapon_accumulator_hammer:'50% 25%', tal_011:'50% 18%', tal_013:'50% 58%', tal_014:'50% 40%' };
+const MONSTER_ART = new Set(['monster_ines_roca','monster_jo_jaeho','monster_tobias_kranz','monster_nadim_sarkar','monster_rooftop_lookout','monster_meter_reader','monster_patrol_k9','monster_cell_infected','monster_riot_exosuit','monster_betrayed_exile','monster_blind_zealot','monster_bloated_toad','monster_broken_hauler','monster_concrete_crow','monster_drifter_raider','monster_feral_dog','monster_feral_dogpack','monster_gutter_roach','monster_pale_lynx','monster_rogue_emergency','monster_rust_boar','monster_security_camera','monster_sewer_rat','monster_sewer_swarm','monster_smile_mannequin','monster_spore_gardener','monster_wandering_sentry','monster_abandoned_chihuahua',
   'monster_gravid_queen','monster_last_deputy','monster_lingering_manager','monster_tower_sentinel',
   'monster_fare_gate','monster_foreman_unit','monster_track_sweeper','monster_tunnel_drifter',
   'monster_self_cart','monster_squatter',
@@ -557,7 +555,7 @@ const PRELOAD = [
   [zoneArt('city_01_mall'),zoneArt('city_01_houses'),'assets/art/zones/city_01_tower.webp',
    'assets/art/zones/city_01_police.webp','assets/art/zones/city_01_greenhouse.webp','assets/art/zones/city_01_depot.webp',
    'assets/art/card_back/monster_back.webp','assets/art/card_back/item_back.webp',
-   'assets/art/card_back/flee_back.webp','assets/art/card_back/pvp_back.webp',
+   'assets/art/card_back/flee_back.webp',
    'assets/art/ui/inv_pocket.webp','assets/art/ui/inv_bag.webp','assets/art/ui/char_silhouette.webp'],   // 소지품·캐릭터 화면 바탕(10-21 개편)
   // 3순위 — 태그/패스 화면(무겁고 진입이 늦다)
   ['assets/art/ui/tap_terminal.webp','assets/art/cards/protocol_pass_full.webp?v=2']
@@ -616,8 +614,8 @@ const TITLE_LOGO=[
 'M49.9199 112L40.6055 148.831V170.195H124.273L133.582 133.364V112H49.9199ZM74.0612 126.123H63.7495L66.494 127.513V162.907H59.6212V127.393C59.6212 126.746 59.0946 126.201 58.4237 126.123H52.0587V119.292H74.0612V126.123ZM98.0999 159.499C98.0999 161.374 96.5529 162.907 94.6611 162.907H91.2224V141.645H80.2211L82.9656 143.058V159.503C82.9656 161.378 81.4186 162.912 79.5268 162.912H76.0881V119.292H82.9609V134.833H91.2177V119.292H98.0906V159.503L98.0999 159.499ZM122.134 126.123H108.388C107.633 126.123 107.004 126.728 107.004 127.471V134.828H118.695V141.64H104.255L107 143.053V156.095H122.129V162.907H100.127V122.696C100.127 120.839 101.674 119.288 103.566 119.288H122.134V126.118V126.123Z'];
 // 타이틀 버전 표기 "ver A0.0001 (-MMDD)". 배포할 때마다 TITLE_VER +1, TITLE_DATE=배포 월일.
 const SPL_PULL = 160;   // 타이틀 위쪽 여유(px) — 이만큼 아래로 당길 수 있다
-const TITLE_VER = 151;
-const TITLE_DATE = '1127';
+const TITLE_VER = 152;
+const TITLE_DATE = '1227';
 // 업데이트 공지(screen-update-notice.svg) — 부팅 로딩 종료 후 1회 표시.
 // 배포할 때마다 TITLE_VER와 세트로 맨 앞에 새 블록 추가. 이모지 금지, 한 항목 = KR 한 줄 + EN 한 줄.
 // ver = 그 빌드의 TITLE_VER. PATCH_NOTES[0].ver 가 localStorage 'rl_notice_seen' 보다 크면 공지가 뜬다.
@@ -661,7 +659,7 @@ const NPC_MENU_HIDE=['vendor_blackmarket'];
 const CDEV={W:768,TOP:42,BOT:356,SX:56,KEYS:{up:{x:183,y:92,w:84,h:78},down:{x:183,y:236,w:84,h:78},left:{x:111,y:164,w:78,h:84},right:{x:255,y:164,w:78,h:84},ok:{x:520,y:194,r:62},esc:{x:663,y:128,r:50}}};
 // 송곳니 게임(FANG · 확장_v3 §3.8) — fang.html을 iframe으로 띄운다 · 해금 = 바인더 열림 + 표본 5장 이상 · ★테스트 기간엔 전부 열림
 const CD_FACE=new Set(['vendor_tavern','vendor_clinic','vendor_hardware','vendor_canteen','vendor_blackmarket','vendor_pawnshop','vendor_auction']);   // 무전기 초상이 구워진 NPC(assets/art/npc_dither)
-const FANG_TEST_OPEN=true, FANG_MIN_CARDS=5, FANG_V='30';
+const FANG_TEST_OPEN=true, FANG_MIN_CARDS=5, FANG_V='31';
 const VALUABLE_SCAN_FRAG = '#version 300 es\nprecision highp float;uniform vec2 iResolution;uniform float iTime,uSpeed,uSweepSpeed,uSweepWidth,uSweepFalloff,uScale,uFrequency,uRipple,uBandDensity,uLineSharpness,uGlow,uColorSpread,uBrightness,uContrast,uSoftness,uVignette,uOpacity,uDirection;uniform vec3 uColor1,uColor2,uColor3;out vec4 fragColor;const float TAU=6.2831853;\nfloat signalField(vec2 p,float t){float w=sin(p.x*1.3+t*0.7);w+=sin(p.y*1.7-t*0.52)*0.8;w+=sin((p.x+p.y)*0.9+t*0.91)*0.6;w+=sin((p.x-p.y)*1.53-t*0.63)*0.42;return w*0.35;}\nvec3 palette(float f){f=clamp(f,0.0,1.0);f=pow(f,uContrast);vec3 c=mix(uColor1,uColor2,smoothstep(0.08,0.6,f));return mix(c,uColor3,smoothstep(0.68,1.0,f));}\nfloat scanBand(float x,float aa,float sharp){float v=mix(0.5,0.5+0.5*cos(x*TAU),aa);return pow(v,sharp);}\nvoid main(){vec2 uv0=(gl_FragCoord.xy*2.0-iResolution.xy)/iResolution.y;vec2 p=uv0/max(uScale,0.001);float t=iTime*uSpeed;float axis;if(uDirection<0.5)axis=p.y;else if(uDirection<1.5)axis=p.x;else axis=(p.x+p.y)*0.70710678;\nfloat sig=signalField(p*uFrequency,t);float coord=axis+sig*uRipple;float phase=coord/max(uSweepWidth,0.05)-t*uSweepSpeed;float sweep=pow(0.5+0.5*cos(phase*TAU),max(uSweepFalloff,0.1));\nfloat lc=coord*uBandDensity;float aa=clamp(1.0/(1.0+uSoftness*fwidth(lc)*3.0),0.0,1.0);float bb=clamp(0.5+0.5*sig,0.0,1.0);float body=bb*bb*uGlow*sweep;float sharp=max(uLineSharpness,0.1);float split=uColorSpread*0.16;\nfloat fr=clamp(scanBand(lc+split,aa,sharp)*sweep+body,0.0,1.0);float fg=clamp(scanBand(lc,aa,sharp)*sweep+body,0.0,1.0);float fb=clamp(scanBand(lc-split,aa,sharp)*sweep+body,0.0,1.0);\nvec3 col=vec3(palette(fr).r,palette(fg).g,palette(fb).b);float inten=(fr+fg+fb)*0.3333333*uBrightness;\ninten*=clamp(1.0-uVignette*smoothstep(0.55,1.65,length(uv0)),0.0,1.0);inten=clamp(inten,0.0,1.0);float a=clamp(inten*uOpacity,0.0,1.0);fragColor=vec4(clamp(col,0.0,1.0)*a,a);}';   // 귀중품 카드 이펙트 Scanner(mountValScan) — 스캔라인·그레인 끔(사용자 값)
 const QUEST_TUNNEL_FRAG = '#version 300 es\nprecision highp float;uniform vec2 uResolution;uniform vec2 uCenter;uniform float uScale;uniform float uRatio;uniform float uTime;uniform float uDrift;uniform vec2 uSteer;uniform float uBend;uniform float uCount;uniform float uSwing;uniform float uWave;uniform float uWidth;uniform float uPulseWidth;uniform float uHead;uniform float uTail;uniform float uChance;uniform float uSpacing;uniform float uPulseSpeed;uniform float uFlow;uniform float uHalo;uniform float uGlow;uniform float uBrightness;uniform float uVariance;uniform float uBody;uniform float uFadeNear;uniform float uFadeFar;uniform vec3 uCable;uniform vec3 uPulse;uniform vec3 uTunnel;uniform float uReveal;uniform float uGrain;uniform float uSeed;uniform float uOpacity;out vec4 outColor;const float TAU=6.2831853;\nfloat hash(float n){return fract(sin(n*127.1+uSeed*311.7)*43758.5453);}\nvec2 bendAt(float depth){float reach=1.0-exp(-max(depth,0.0)*0.55);vec2 wobble=vec2(sin(uDrift*0.37+depth*0.31),cos(uDrift*0.29+depth*0.23))*uBend;return (wobble+uSteer)*reach;}\nvoid main(){vec2 p=(gl_FragCoord.xy-0.5*uResolution-uCenter)/uScale;float depth=-log(max(length(p),1e-5));vec2 q=p;for(int i=0;i<4;i++){q=p-bendAt(depth);depth=-log(max(length(q),1e-5));}\nfloat r=length(q);float px=r*uScale;float turn=atan(q.y,q.x)/TAU;float s=turn-uSwing-uWave*sin(depth*1.2+uDrift*0.5);float cell=floor(s*uCount);float spacing=TAU*px/uCount;float near=smoothstep(0.55,1.25,r);float width=uWidth*(1.0+near*1.2);float soft=uRatio*(0.55+near*0.9);float tight=uRatio*uHalo*(1.0+near);float wide=tight*4.5;\nfloat lines=0.0;float body=0.0;vec3 glow=vec3(0.0);\nfor(int k=-3;k<=3;k++){float i=cell+float(k);float id=mod(i,uCount);float h1=hash(id);float h2=hash(id+17.0);float h3=hash(id+41.0);float h4=hash(id+73.0);float center=(i+0.5+(h1-0.5)*0.55)/uCount;center+=0.12*sin(depth*(0.8+h2*0.9)+uDrift*(0.4+h3*0.5)+h4*TAU)/uCount;float d=abs(s-center)*TAU*px;float shade=1.0+uVariance*(h3-0.5)*0.9;float reach=smoothstep(spacing*2.4,spacing*1.4,d);\nlines+=smoothstep(width+soft,width-soft,d)*shade;body+=exp(-d/max(spacing*0.22,0.001))*shade*reach;\nfloat x=depth*uSpacing+uTime*uPulseSpeed*(0.55+h2*0.6)*uFlow+h4*7.0;float lead=(fract(x)-0.5)/uSpacing*uFlow;float lit=step(hash(id*3.7+floor(x)*13.1),uChance);float limit=0.5/uSpacing;\nfloat head=exp(-pow(max(-lead,0.0)/uHead,2.0))*smoothstep(-limit,-limit*0.8,lead);float tail=exp(-max(lead,0.0)/uTail)*smoothstep(limit,limit*0.55,lead);float pulse=(lead<0.0?head:tail)*lit;float hot=pulse*(lead<0.0?1.0:exp(-max(lead,0.0)/(uTail*0.35)));\nfloat core=uPulseWidth*width+0.35*uRatio;float stroke=smoothstep(core+soft,core-soft,d);float bloom=(exp(-d/tight)*0.7+exp(-d/wide)*0.18)*uGlow*reach;vec3 tint=mix(uPulse,vec3(1.0),hot*0.55);glow+=tint*pulse*(stroke*1.5+bloom)*shade;}\nfloat lod=smoothstep(4.0,1.2,spacing);float average=min(2.0*uWidth/max(spacing,0.001),1.0);lines=mix(lines,average,lod);glow=mix(glow,uPulse*average*0.6*uChance,lod);body=mix(body,1.0,lod)*uBody;\nfloat rr=r*0.25;float fade=smoothstep(0.0,uFadeNear,rr)*smoothstep(uFadeFar,uFadeFar*0.55,rr);fade*=smoothstep(uReveal-0.6,uReveal,depth);\nfloat grain=1.0;if(uGrain>0.0){grain+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233))+uTime*7.0)*43758.5453)-0.5)*uGrain*4.0;}\nvec3 light=(uCable*lines*0.12+uTunnel*body*0.35+glow)*uBrightness*fade*grain;vec3 mapped=(1.0-exp(-light*1.4))*uOpacity;outColor=vec4(mapped,max(mapped.r,max(mapped.g,mapped.b)));}';   // 퀘스트 아이템 카드 이펙트(mountQuestTunnel)
 const MEET_AFTER = { monster_spore_gardener:'quest_story_c2_05' };   // 조우 연출 무전의 선행 퀘스트(storyMeetEvent)
@@ -702,6 +700,8 @@ const HIT_CS = 1.3, HIT_STOP_CRIT = 130, HIT_STOP_HEAVY = 45, HIT_STOP_KILL = 60
 const TUTO_ART_V = { 'wb_craft1-2':'?v=2', 'rs_rep1-2':'?v=2' };
 
 const PATCH_NOTES = [
+  { ver:152, date:'27/Dec', lines:[
+    ['PVP 콜드데이터 고유 NPC화 및 스토리 라인 추가.','PvP cold data reworked into unique NPCs, with a new storyline.'] ] },
   { ver:145, date:'10/Nov', lines:[
     ['카드 바인더 덱 게임 업데이트.','Card binder deck game update.'] ] },
   { ver:137, date:'02/Nov', lines:[
@@ -884,8 +884,8 @@ class Component extends DCLogic {
   async componentDidMount(){
     document.addEventListener('contextmenu',e=>{ const t=e.target; if(!(t&&t.closest&&t.closest('textarea,input'))) e.preventDefault(); });   // 길게 누르기 메뉴(안드로이드·우클릭) 금지 — 입력칸 제외
     try{
-      const eng = await import('./engine.js?v=val153');       // engine.js 고칠 때마다 올릴 것 — 안 올리면 브라우저가 옛 모듈을 캐시에서 씀
-      const loader = await import('./sheet-loader.js?v=val95');
+      const eng = await import('./engine.js?v=val154');       // engine.js 고칠 때마다 올릴 것 — 안 올리면 브라우저가 옛 모듈을 캐시에서 씀
+      const loader = await import('./sheet-loader.js?v=val96');
       import('./hitfx.js?v=hfx4').then(m=>{ this.hfx=m; m.init(); }).catch(()=>{});   // 타격 파티클 레이어 — 없어도 전투는 그대로(배포 때 ?v= 함께 올릴 것)
       this.eng = eng; this.loader = loader; this.dataSrc = 'bundled';
       let savedLang='kr'; try{ savedLang=localStorage.getItem('rl_lang')||'kr'; }catch(_){}
@@ -1233,22 +1233,12 @@ class Component extends DCLogic {
   drawCards(){
     if(this.combat) this.combat.lootLeft=null;   // 그 자리를 떠난다 — 두고 온 전리품은 여기서 소멸
     const n = this.eng.N(this.eng.DATA.config.combat_card_count, 3);
-    const zone = this.eng.byId.zone[this.combat.zoneId];
-    const isPvp = this.isPvpZone(zone);
-    const userChance = this.pvpChance(zone)/100;
-    // 조우 카드: PvP 존에서는 각 카드가 UserDataChance(%)로 몬스터/유저(콜드데이터) 확정 (§6-6)
-    let cards = this.eng.drawCards(this.combat.zoneId, n, this.combat.bossUp||0, (this.combat.encounter||0)+1).map(id=>{
-      if(isPvp && Math.random()<userChance){
-        const bot=this.eng.pickColdOpponent(this.gs, zone.CityID);
-        if(bot) return { type:'user', bot };
-      }
-      return { type:'monster', id };
-    });
+    let cards = this.eng.drawCards(this.combat.zoneId, n, this.combat.bossUp||0, (this.combat.encounter||0)+1, this.storyMap().done).map(id=>({ type:'monster', id }));
     // 스토리 레이드 — 이번 판 몬스터를 고정한다(카드 3장 모두 같은 몬스터 · 보스 없음)
     { const sr=this.storyRaidOn(), sp=sr&&Array.isArray(sr.r.spawn)?sr.r.spawn:null;
       if(sp&&sp.length&&(this.combat.encounter||0)<sp.length){ const id=sp[this.combat.encounter||0]; if(this.eng.byId.monster[id]) for(let i=0;i<cards.length;i++) cards[i]={type:'monster',id}; } }
-    { const nd=this.combat.nextDeck; if(nd){ this.combat.nextDeck=null; const ids=nd.ids.slice(); for(let k=ids.length-1;k>0;k--){ const j=Math.floor(Math.random()*(k+1)); [ids[k],ids[j]]=[ids[j],ids[k]]; } cards=ids.slice(0,nd.count).map(id=>({type:'monster',id})); } }   // 돌파 오브제 뒤 = 고정 덱(PvP·스토리 고정보다 우선) · 뒷면은 몬스터와 같은 눈 뒷면(사용자 10-23)
-    Object.assign(this.combat, { cards, picked:null, mProf:null, pvp:null, pvpCards:null, phase:'cards', res:null, revealed:0, loot:[], ups:[], cardFocus:Math.floor(cards.length/2), flipped:false, flipAnim:false });
+    { const nd=this.combat.nextDeck; if(nd){ this.combat.nextDeck=null; const ids=nd.ids.slice(); for(let k=ids.length-1;k>0;k--){ const j=Math.floor(Math.random()*(k+1)); [ids[k],ids[j]]=[ids[j],ids[k]]; } cards=ids.slice(0,nd.count).map(id=>({type:'monster',id})); } }   // 돌파 오브제 뒤 = 고정 덱(스토리 고정보다 우선) · 뒷면은 몬스터와 같은 눈 뒷면(사용자 10-23)
+    Object.assign(this.combat, { cards, picked:null, mProf:null, phase:'cards', res:null, revealed:0, loot:[], ups:[], cardFocus:Math.floor(cards.length/2), flipped:false, flipAnim:false });
     this.sfxDeal(cards.length);   // 딜링 — 카드 1장당 1회, 간격 랜덤
     if(this._t){ clearInterval(this._t); this._t=null; }
     this.forceUpdate();
@@ -1261,7 +1251,7 @@ class Component extends DCLogic {
       if(g==='Boss' && this.combat) this.combat.bossUp=0; }
     if(typeof navigator!=='undefined' && navigator.vibrate){ try{ navigator.vibrate(40); }catch(e){} } // 제스처 결합 진동(활성화 확보 + 전투 시작 피드백)
     const mProf = this.combat.mProf;
-    if(!this.combat.pvp) this.qOnEncounter(mProf&&mProf.id);   // 퀘스트: 조우형은 승패와 무관하게 만난 순간 카운트
+    this.qOnEncounter(mProf&&mProf.id);   // 퀘스트: 조우형은 승패와 무관하게 만난 순간 카운트
     // 탈진 판정 = 진입 시점 스태미너 0(이전 전투 누적). 이번 전투 소모는 종료 후(finishCombat)로 이동 —
     // 그래야 7스태미너로 보스(8소모) 돌입해도 이번 전투는 정상, 다음 전투부터 탈진.
     const staZero = this.gs.sta <= 0;
@@ -1475,7 +1465,7 @@ class Component extends DCLogic {
     clearTimeout(this._fxT1); this._fxT1=setTimeout(()=>{ if(this.combat===c && c.fx && c.fx.seq===seq){ c.fx=null; this.forceUpdate(); } }, 460);   // 플래시류는 fill-mode가 없어 끝나면 되살아난다 — 제때 걷는다
     setTimeout(()=>{ if(this.combat===c) this.forceUpdate(); }, 520);   // 카드 효과 창(0.5s)이 닫힐 때 한 번 다시 그린다
     clearTimeout(this._fxT2); this._fxT2=setTimeout(()=>{ if(this.combat===c){ c.fxs=(c.fxs||[]).filter(f=>Date.now()-f.at<(f.life||800)); this.forceUpdate(); } }, Math.max(820,(c.fx.life||0)+40));
-    // 파티클 레이어(hitfx.js) — 기존 연출(숫자·플래시·흔들림·크리 노랑) 위에 얹는다. 분류: 기계/유기체(짐승·인간·내 카드·PvP)/감염체.
+    // 파티클 레이어(hitfx.js) — 기존 연출(숫자·플래시·흔들림·크리 노랑) 위에 얹는다. 분류: 기계/유기체(짐승·인간·내 카드)/감염체.
     //   파티클 단계는 크리 여부와 무관하게 한 방 비중만 본다(크리 표현은 기존 노랑 연출 그대로). 처치 일격은 최소 중단계.
     if(this.hfx && (ln.type==='hit'||ln.type==='crit')){ try{
       const el=this._cardEl&&this._cardEl[target];
@@ -1500,17 +1490,7 @@ class Component extends DCLogic {
     this.gs.sta = Math.max(0, this.gs.sta - this.eng.N(c.mProf.staminaCost, 0));
     c.durChanges = this.eng.applyDurabilityWear(this.gs, res.triggers) || [];
     this.weaponDurToast(c.durChanges, res.winner);
-    this.tickBuffs();   // 소모품 유지력 −1 (PvP 분기보다 위 — 모든 전투 종료가 여길 지난다)
-    // ---- PvP(콜드데이터) 승패는 카드 트랙으로만 처리 (§6-6, death_durability_loss 미적용) ----
-    if(c.pvp){
-      if(res.winner==='player'){
-        c.ups = this.eng.applyGrowth(this.gs, res.triggers);
-        const full=this.eng.playerProfile(this.gs,false); this.gs.maxHp=full.maxHp; c.prof.maxHp=full.maxHp;
-        this.setupPvpReward(); c.phase='pvpWin';
-      } else if(res.winner==='monster'){ c.satoGained=0; this.setupPvpFlee(); c.phase='pvpLose'; this.sfx('battle_defeat'); }  // PvP 패배 = 이번 레이드 사토 몰수(사망과 동일)
-      else { c.phase='timeout'; }
-      this.forceUpdate(); return;
-    }
+    this.tickBuffs();   // 소모품 유지력 −1 (모든 전투 종료가 여길 지난다)
     if(res.winner==='player'){
       const OBJ=!!(c.mProf&&c.mProf.passive);   // 오브제 — 퀘스트 소탕·연승·보스 확률·성장 제외 · 사토는 고정 범위(SatoMin~Max)
       if(!OBJ){ this.qOnKill(c.mProf&&c.mProf.id); this.qOnWin(); this.eng.binderKill(this.gs,c.mProf&&c.mProf.id,c.zoneId); }        // 퀘스트: 소탕 카운트 + 연전 연승 누적 · 바인더 처치 기록
@@ -1590,7 +1570,7 @@ class Component extends DCLogic {
         this.gs.hp=Math.max(1,Math.round(this.gs.maxHp*Math.min(1,Math.max(0.01,this.eng.N(this.eng.DATA.config.start_hp_ratio,1)))));
         this.combat.result='death'; this.combat.broke=null; this.combat.brokeFrom=0; this.saveGame(); this.setState({ screen:'result' }); return; } }
     { const sr=this.storyRaidOn(), cur=sr&&this.storyMap().cur; if(cur&&cur.radio) Object.keys(cur.radio).forEach(k=>{ if(/item_|bag_view|fight_end|rest_empty/.test(k)) delete cur.radio[k]; }); }   /* 퀘스트 레이드 사망 — 다시 나가면 전리품 무전부터 다시 */
-    this.gs.hp = 1;   // 사망(몬스터·PvP) 귀환 시 체력 1로 생존
+    this.gs.hp = 1;   // 사망 귀환 시 체력 1로 생존
     // 사망 시 유지: 주머니 2슬롯 + 착용 장비(투구·갑옷·무기·악세서리·부적). 가방(및 가방 속 전리품)은 착용템이라도 예외로 전부 소멸.
     // 가방은 어디에 있든 잃는다. gs.bag만 훑으면, 금고에 앉은 채 착용으로 남은 유령 가방이 살아남는다.
     const bagUid = this.gs.equip.bag;
@@ -1714,7 +1694,6 @@ class Component extends DCLogic {
   // 시트에 키가 아직 없어도(번들 재생성 전) 코드 기본 문구로 버티는 번역 — 새 UIString을 코드가 먼저 나갈 때 쓴다.
   tf(k,kr,en){ const v=this.eng?this.eng.t(k):k; return (!v||v===k)?(this.en()?en:kr):v; }
   en(){ return !!this.eng && this.eng.LANG==='en'; }
-  isPvpZone(z){ if(!z) return false; const v=String(z.IsPvP==null?'':z.IsPvP).trim().toLowerCase(); return v==='1'||v==='true'||v==='y'||v==='yes'; }
   setLang(l){ this.lang=l; this.eng.setLang(l); try{localStorage.setItem('rl_lang',l);}catch(_){} this.forceUpdate(); }
   openVendor(id,opt){ const v=this.eng.byId.vendor[id]; const svc=this.services(v); const first=svc.includes('Buy')?'buy':svc.includes('Repair')?'repair':svc.includes('Heal')?'heal':(svc.includes('Feed')||svc.includes('Distribute'))?'feed':svc.includes('Load')?'load':svc.includes('Appraisal')?'appraise':'sell'; if(this._t){clearInterval(this._t);this._t=null;}
     // 상점 진입 = 메뉴 화면(screen-clinic-menu.svg). 서비스 탭은 메뉴에서 고른 뒤 'vendor'로 간다.
@@ -2261,7 +2240,7 @@ class Component extends DCLogic {
   // 레이드 로딩(강제 2.5초) — 확인 후 카드 드로우 전 삽입
   // 레이드 로딩 배경 = 해당 존 스폰 몬스터 중 아트 있는 것 랜덤(없으면 전체 아트 폴백)
   sortieMonsterBg(zoneId){
-    const spawn=(this.eng.DATA.spawnTable||[]).filter(r=>r.ZoneID===zoneId).map(r=>r.MonsterID);
+    const spawn=(this.eng.DATA.spawnTable||[]).filter(r=>r.ZoneID===zoneId && (!this.eng.spawnQuest(r)||this.binderSt(r.MonsterID)>=1)).map(r=>r.MonsterID);   // 이름 있는 생존자는 만난 뒤에만 배경으로(미리 보이면 스포일러)
     let pool=spawn.filter(id=>MONSTER_ART.has(id));
     if(!pool.length) pool=[...MONSTER_ART];
     if(!pool.length) return null;
@@ -2402,8 +2381,7 @@ class Component extends DCLogic {
     const c=this.combat; if(!c) return null;
     if(this.storyRaidOn()) return null;   // 스토리 레이드는 조우 고정 — 위험도가 의미 없다
     const z=this.eng.byId.zone[c.zoneId];
-    if(this.isPvpZone(z)) return this.pvpChip(z);   // PvP 존은 같은 자리에 유저 조우 확률
-    const pct=this.eng.dangerPct(c.zoneId, c.bossUp||0, (c.encounter||0)+1);
+    const pct=this.eng.dangerPct(c.zoneId, c.bossUp||0, (c.encounter||0)+1, this.storyMap().done);
     // SpawnTable이 없는 존(도시2·3)은 폴백 풀로 굴려서 확률을 낼 수 없다 → '??'
     if(pct==null) return this.curPlate({code:'DANGER',codeW:52,h:24,codeFs:9,valFs:12.5,cc:'#8A8C91',cv:'#EAEBEE',val:'??'});
     const lv=this.eng.dangerLevel(pct), now=performance.now();
@@ -2415,17 +2393,6 @@ class Component extends DCLogic {
     const anim=[up?'rlDangerUp .7s ease-out':'', lv===3?'rlBossMaxF 2.6s ease-in-out infinite':''].filter(Boolean).join(', ')||'none';
     return h('div',{key:'dg'+lv,style:{display:'flex',animation:anim}},
       this.curPlate({code:'DANGER',codeW:52,h:24,codeFs:9,valFs:12.5,cc:L[1],cv:L[2],val:L[0],state:lv===3?'zero':null}));
-  }
-  // PvP 확률 칩 — svg/screen-battle-pvp-*.svg. 알약 122x27 r8 · 배지 76x17 r4 #C4675D.
-  // 값 = Zone.UserDataChance(%) — drawCards가 조우 카드를 유저로 굴릴 때 쓰는 바로 그 확률.
-  // 유저(콜드데이터) 조우 확률 % — Zone.UserDataChance · 단 진행 중인 임무의 Objective.noPvp에 그 존이 있으면 0
-  //   (「잡음 섞인 교신」 카메라 4마리 · 콜드데이터가 절반이라 칩까지 평균 21전 → 퀘스트 중엔 PvP 없음 · 사용자 10-21)
-  pvpChance(zone){ if(!zone) return 0; const base=this.eng.N(String(zone.UserDataChance==null?'':zone.UserDataChance).replace('%',''),0);
-    if(!this.gs) return base; const nps=this.storyRuns().filter(c=>c.s==='run').map(c=>{ const q=this.eng.storyRow(c.id), o=q&&this.eng.questObjective(q); return o&&o.noPvp; });   /* 진행 중 임무 중 하나라도 막으면(11-02) */
-    return nps.some(np=>np===true||(Array.isArray(np)&&np.indexOf(zone.ZoneID)>=0))? 0 : base; }
-  pvpChip(zone){
-    const pct=this.pvpChance(zone);
-    return this.curPlate({code:'PVP CHANCE',codeW:78,h:24,codeFs:9,valFs:12.5,cc:'#C4675D',cv:'#EAEBEE',val:pct+'%'});   // UI 시안(10-18) 깎인 판
   }
   // 소지품 기준 카운트 칩(주머니/가방/전리품) — 전리품 화면(lm) 밖에서 쓴다.
   belongingsChips(){
@@ -2655,7 +2622,7 @@ class Component extends DCLogic {
   shopName(id,v){ return this.tx(v,'ShopName') || id; }
 
   // ---- zone select ----
-  figPill(text,color){ return plate({h:18,bd:'color-mix(in srgb,'+color+' 70%,transparent)',bg:'#0d0e11',fg:color,pad:'0 7px'}, h('span',{style:{fontFamily:T.mono,fontSize:9.5,letterSpacing:'1.33px',textTransform:'uppercase'}}, text)); }   // 존 태그(PVP·잠금·LOCKED) = 깎인 판(10-21 · 알약→공용 태그 문법)
+  figPill(text,color){ return plate({h:18,bd:'color-mix(in srgb,'+color+' 70%,transparent)',bg:'#0d0e11',fg:color,pad:'0 7px'}, h('span',{style:{fontFamily:T.mono,fontSize:9.5,letterSpacing:'1.33px',textTransform:'uppercase'}}, text)); }   // 존 태그(잠금·LOCKED) = 깎인 판(10-21 · 알약→공용 태그 문법)
   cityDesc(i){ const c=(this.eng.DATA.cities||[])[i]; const d=c?(this.tx(c,'CityDesc')||this.tx(c,'Description')):''; if(d) return d; return ['한때 수만 명이 오가던 위성도시. 신호가 끕긴 거리㤼 이제 굶주린 것들의 발소리만 울린다.','기계가 멈추지 않는 버려진 공장지대. 녹슬 쇠덩이와 변이체가 뒤엉켜 도시를 삼켰다.'][i]||''; }
   zone(){
     const cities=this.eng.DATA.cities||[];
@@ -2696,7 +2663,6 @@ class Component extends DCLogic {
               h('span',{style:{...this.titleF(),fontSize:18,lineHeight:'18px',color:zl?'#6F7276':T.hi}}, zl? this.glitchText(this.tx(z,'ZoneName'),i,18) : this.ttx(this.tx(z,'ZoneName'),18)),
               h('div',{style:{display:'flex',gap:4,alignItems:'center',flexShrink:0}},
                 zl? this.figPill(this.t('common_locked'),'#6F7276') : null,
-                (!zl&&this.isPvpZone(z))?this.figPill('PVP','rgb(196,103,93)'):null,
                 (!zl&&hidden)?this.figPill('LOCKED','rgb(204,162,110)'):null)),
             h('span',{style:{fontFamily:T.sans,fontSize:12,color:zl?'#4B4D52':T.lo}}, zl? this.glitchText(this.zoneLine(z),i+0.5) : this.zoneLine(z)));
         }) : h('div',{style:{padding:'40px 18px',textAlign:'center',fontFamily:T.sans,fontSize:13,color:T.faint}}, this.t('zone_none_enterable')))
@@ -2737,7 +2703,7 @@ class Component extends DCLogic {
         h('div',{style:{display:'flex',flexDirection:'column',gap:8}},
           h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8}},
             h('span',{style:{...this.titleF(),fontSize:24,lineHeight:'24px',color:T.hi}}, this.ttx(this.tx(z,'ZoneName'),24)),   // 존 팝업 이름 24(2026-10-15)
-            h('div',{style:{display:'flex',gap:4,alignItems:'center',flexShrink:0}}, this.isPvpZone(z)?this.figPill('PVP','rgb(196,103,93)'):null, hidden?this.figPill('LOCKED','rgb(204,162,110)'):null)),
+            h('div',{style:{display:'flex',gap:4,alignItems:'center',flexShrink:0}}, hidden?this.figPill('LOCKED','rgb(204,162,110)'):null)),
           h('span',{style:{fontFamily:T.sans,fontSize:12,color:'rgb(111,114,118)',lineHeight:1.5}}, this.tx(z,'Description')||((this.t('frag_loot_tendency')+' ')+this.zoneLine(z)))),
         h('div',{style:{display:'flex',flexDirection:'column',gap:12}},
           this.zoneBar(this.t('stat_hp'), Math.round(g.hp), Math.round(g.maxHp), hpPct, 'rgb(174,97,92)'),
@@ -2801,31 +2767,28 @@ class Component extends DCLogic {
       dmgDown: dm<0.9999 || bf.dmgFlatCut>0, dmgUp: dm>1.0001,
       dmgRed: Math.round((1-dm)*100), dmgCut: bf.dmgFlatCut };
   }
-  combatStats(prof,pen,masked,cur,isPlayer){
+  combatStats(prof,pen,cur,isPlayer){
     const vc=pen?'#CB6D62':T.hi;
-    const V=(x)=>masked?'??':x;
     const eff=this.combatEff(prof,cur,isPlayer);
-    const cell=(k,v,cc)=>h('div',{style:{flex:1,display:'flex',justifyContent:'space-between',gap:8,minWidth:0}}, h('span',{style:{color:T.lo}},k), h('span',{style:{color:masked?T.mid:(cc||vc),letterSpacing:masked?'.06em':'normal'}},v));
+    const cell=(k,v,cc)=>h('div',{style:{flex:1,display:'flex',justifyContent:'space-between',gap:8,minWidth:0}}, h('span',{style:{color:T.lo}},k), h('span',{style:{color:cc||vc}},v));
     // 증가=녹색 · 감소=빨강 (아이템 카드와 같은 관례 BUF/DBF). 셀이 하나뿐이라 징표 버프도 같은 색을 쓴다.
-    let spdCol=(!masked&&eff.spdUp)?BUF:(!masked&&eff.spdDown)?DBF:null;
+    let spdCol=eff.spdUp?BUF:eff.spdDown?DBF:null;
     // ⚠️ 받는 피해 감소는 방어력 '숫자'를 바꾸지 않는다 — 방어 계산이 끝난 뒤에 깎이는 값이라
     //    숫자를 건드리면 거짓말이 된다. 색만 켜고, 무엇 때문인지는 [데감] 칩이 말한다.
-    let defCol=(!masked&&eff.dmgDown)?BUF:(!masked&&eff.dmgUp)?DBF:null;
+    let defCol=eff.dmgDown?BUF:eff.dmgUp?DBF:null;
     // 디버프가 실제로 바꾸는 수치는 값과 색을 같이 바꾼다 — 기절 = 공속 0(노랑) · 파열 = 공격력 감소(보라) · 관통 = 방어 약화(청회색).
     //   (위 받는 피해 감소와 달리 이쪽은 계산에 실제로 들어가는 값이라 숫자를 건드려도 거짓말이 아니다.)
     const side=isPlayer?'player':'monster', c=this.combat, now=Date.now(), C=this.eng.DATA.config, N=this.eng.N, SE=this.eng.byId.status||{};
     let atkTxt=Math.round(prof.minAtk)+'~'+Math.round(prof.maxAtk), atkCol=null, spdTxt=eff.spd.toFixed(2), defTxt=String(Math.round(prof.defense));
     const stz=c&&c.stuns&&c.stuns[side], rpz=c&&c.ruptures&&c.ruptures[side], pxz=c&&c.pierces&&c.pierces[side];
-    if(!masked){
-      if(stz && now<stz.end){ spdTxt=(0).toFixed(2); spdCol='#D8BE78'; }
-      if(rpz && now<rpz.end){ const rs=SE.rupture||{}, red=Math.min(0.7, N(rs.Value,0.1)+N(rs.PerStack,0.05)*(rpz.n-1)); atkTxt=Math.round(prof.minAtk*(1-red))+'~'+Math.round(prof.maxAtk*(1-red)); atkCol='#B27EAD'; }
-      if(pxz && now<pxz.end){ const K=N(C.defense_constant,60), m=1+N((SE.pierce||{}).Value,0.06)*pxz.n;   /* 예비값 = 엔진(defMitigate K60 · exposeMult 0.06)과 같게 — 시트 값이 있으면 그걸 쓴다 */ defTxt=String(Math.round((K+prof.defense)/m-K)); defCol='#7CA5BB'; }
-    }
+    if(stz && now<stz.end){ spdTxt=(0).toFixed(2); spdCol='#D8BE78'; }
+    if(rpz && now<rpz.end){ const rs=SE.rupture||{}, red=Math.min(0.7, N(rs.Value,0.1)+N(rs.PerStack,0.05)*(rpz.n-1)); atkTxt=Math.round(prof.minAtk*(1-red))+'~'+Math.round(prof.maxAtk*(1-red)); atkCol='#B27EAD'; }
+    if(pxz && now<pxz.end){ const K=N(C.defense_constant,60), m=1+N((SE.pierce||{}).Value,0.06)*pxz.n;   /* 예비값 = 엔진(defMitigate K60 · exposeMult 0.06)과 같게 — 시트 값이 있으면 그걸 쓴다 */ defTxt=String(Math.round((K+prof.defense)/m-K)); defCol='#7CA5BB'; }
     if(prof.passive) return h('div',{style:{display:'flex',flexDirection:'column',gap:6,fontFamily:T.mono,fontSize:11}},   // 오브제 — 방어력만
-      h('div',{style:{display:'flex',gap:18}}, cell(this.t('stat_def'), V(defTxt), defCol), h('div',{style:{flex:1}})));   // 방어력만(사용자 10-21) — 칸 폭은 몬스터와 같게
+      h('div',{style:{display:'flex',gap:18}}, cell(this.t('stat_def'), defTxt, defCol), h('div',{style:{flex:1}})));   // 방어력만(사용자 10-21) — 칸 폭은 몬스터와 같게
     return h('div',{style:{display:'flex',flexDirection:'column',gap:6,fontFamily:T.mono,fontSize:11}},
-      h('div',{style:{display:'flex',gap:18}}, cell(this.t('stat_atk'), V(atkTxt), atkCol), cell(this.t('stat_def'), V(defTxt), defCol)),
-      h('div',{style:{display:'flex',gap:18}}, cell(this.t('stat_atk_speed'), V(spdTxt), spdCol), cell(this.t('stat_evasion'), V(Math.round(prof.evasion||0)+'%')))); }
+      h('div',{style:{display:'flex',gap:18}}, cell(this.t('stat_atk'), atkTxt, atkCol), cell(this.t('stat_def'), defTxt, defCol)),
+      h('div',{style:{display:'flex',gap:18}}, cell(this.t('stat_atk_speed'), spdTxt, spdCol), cell(this.t('stat_evasion'), Math.round(prof.evasion||0)+'%'))); }
   // 전투 중 활성 버프 칩 — 출혈·관통 상태이상 칩과 같은 자리·같은 모양(plainChip). 플레이어 전용.
   buffChips(){
     const bs=(this.gs&&this.gs.buffs)||[]; if(!bs.length) return [];
@@ -2853,7 +2816,6 @@ class Component extends DCLogic {
     //    로그값이 아니라 실제 HP를 보기 때문이다. phase==='dead'를 함께 봐야 한다.
     const deadNow = isMonster ? (cur<=0) : (cur<=0 || (this.combat && this.combat.phase==='dead'));
     const side=isMonster?'monster':'player';
-    const masked=isMonster && !!prof.isUser;   // PvP(콜드데이터) 상대 = 수치 마스킹
     // 카드 효과(빨개짐·흔들림)는 쪽마다 자기 최신 타격 하나 — 반대편 타격이 와도 서로 지우지 않는다(0.5초 창).
     const fx=(()=>{ const a=((this.combat&&this.combat.fxs)||[]).filter(f=>!f.dot&&f.target===side&&Date.now()-f.at<(f.win||500)); return a.length?a[a.length-1]:null; })();
     const isHit=!!fx&&(fx.type==='hit'||fx.type==='crit');
@@ -2906,8 +2868,8 @@ class Component extends DCLogic {
       // 아이콘은 가로 중앙 · 세로는 몬스터=아트 블록 중앙(114/2), 플레이어=아트가 없어 카드 중앙.
       deadNow? h('div',{key:'dthi',style:{position:'absolute',left:'50%',top:isMonster?57:'50%',transform:'translate(-50%,-50%)',zIndex:8,pointerEvents:'none',animation:isMonster?'rlFade .5s ease-out both':'none'}}, isMonster? icDeath(76,'rgba(162,0,0,0.4)') : icDeath(30,'#E1E1E1')):null,
       isMonster? h('div',{style:{position:'relative',height:AH,overflow:'hidden',background:T.s3,backgroundImage:'repeating-linear-gradient(135deg, transparent 0 6px, oklch(0.27 0.008 264) 6px 7px)'}},
-        h('img',{src:TB?this.tlArt(this.combat.test.bag):prof.isUser?PVP_COLD_ART:'assets/art/monsters/'+prof.id+'.webp',onError:e=>{e.target.style.display='none';},style:{position:'absolute',inset:0,width:'100%',height:'100%',objectFit:'cover',objectPosition:prof.isUser?PVP_COLD_POS:(MONSTER_ART_POS[prof.id]||'50% 50%'),transformOrigin:'50% 100%',animation:stn?'rlSway .4s ease-in-out infinite alternate':'none'}}),
-        h('div',{style:{position:'absolute',left:12,bottom:8,fontFamily:T.mono,fontSize:9,color:prof.isUser?T.sato:T.faint,letterSpacing:'.1em'}}, TB?'IMPACT TEST · SENSOR BAG':prof.isUser?this.t('kicker_userdata'):(prof.passive?(this.en()?'Object · Breakable':'Object · 오브제'):((md.Category||'')+''+this.t('kicker_dot_monsters')))), prof.grade?(()=>{ const gcol=GRADECOL[String(prof.grade).toLowerCase()]||'rgb(234,235,238)'; return h('div',{key:'gtag',style:{position:'absolute',right:10,top:10,zIndex:4,isolation:'isolate',boxSizing:'border-box',background:(gcol==='rgb(234,235,238)'?'rgba(222,222,222,0.3)':gcol),clipPath:'polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%,0 5px)',display:'inline-flex',alignItems:'center',justifyContent:'center',padding:'5px 9px',animation:'rlLvlPop .5s cubic-bezier(.2,.8,.2,1)'}},   /* UI 시안(10-18) 등급 칩 = 깎인 판 두 겹 */
+        h('img',{src:TB?this.tlArt(this.combat.test.bag):'assets/art/monsters/'+prof.id+'.webp',onError:e=>{e.target.style.display='none';},style:{position:'absolute',inset:0,width:'100%',height:'100%',objectFit:'cover',objectPosition:MONSTER_ART_POS[prof.id]||'50% 50%',transformOrigin:'50% 100%',animation:stn?'rlSway .4s ease-in-out infinite alternate':'none'}}),
+        h('div',{style:{position:'absolute',left:12,bottom:8,fontFamily:T.mono,fontSize:9,color:T.faint,letterSpacing:'.1em'}}, TB?'IMPACT TEST · SENSOR BAG':(prof.passive?(this.en()?'Object · Breakable':'Object · 오브제'):((md.Category||'')+''+this.t('kicker_dot_monsters')))), prof.grade?(()=>{ const gcol=GRADECOL[String(prof.grade).toLowerCase()]||'rgb(234,235,238)'; return h('div',{key:'gtag',style:{position:'absolute',right:10,top:10,zIndex:4,isolation:'isolate',boxSizing:'border-box',background:(gcol==='rgb(234,235,238)'?'rgba(222,222,222,0.3)':gcol),clipPath:'polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%,0 5px)',display:'inline-flex',alignItems:'center',justifyContent:'center',padding:'5px 9px',animation:'rlLvlPop .5s cubic-bezier(.2,.8,.2,1)'}},   /* UI 시안(10-18) 등급 칩 = 깎인 판 두 겹 */
             h('span',{style:{position:'absolute',inset:1,zIndex:-1,background:'rgba(10,11,14,0.85)',clipPath:'polygon(4.5px 0,100% 0,100% calc(100% - 4.5px),calc(100% - 4.5px) 100%,0 100%,0 4.5px)'}}),
           h('span',{style:{fontFamily:T.mono,fontSize:9.5,lineHeight:'100%',letterSpacing:'1.33px',marginRight:'-1.33px',color:gcol,whiteSpace:'nowrap'}}, String(prof.grade).toUpperCase())); })():null) : null,
       h('div',{style:{padding:'11px 13px'}},
@@ -2926,8 +2888,8 @@ class Component extends DCLogic {
               h('div',{ref:el=>{ if(el && isHit && el._hp!==fx.seq){ el._hp=fx.seq; el.style.animation='none'; void el.offsetWidth; el.style.animation='rlHpGlow .5s ease-out'; }
                   if(el&&tr&&tr.bleed&&el._bl!==tr.seq){ el._bl=tr.seq; el.animate([{filter:'brightness(1)'},{filter:'brightness(1.9)',offset:.2},{filter:'brightness(1)'}],{duration:420}); } },
                 style:{position:'relative',width:pct+'%',height:'100%',background:(isMonster&&prof.passive)?OBJ_DUR:T.hp,borderRadius:99,transition:'width .12s ease-out',transitionDelay:(rec&&tr.stop?tr.stop:0)+'ms'}})); })(),
-          h('span',{style:{fontFamily:T.mono,fontSize:10,color:bln?'#B8322D':(pen?'#CB6D62':T.mid),minWidth:56,textAlign:'right',letterSpacing:masked?'.06em':'normal'}}, masked?'???':(Math.round(cur)+'/'+prof.maxHp))),
-        TB? null : this.combatStats(prof,pen,masked,cur,!isMonster))));
+          h('span',{style:{fontFamily:T.mono,fontSize:10,color:bln?'#B8322D':(pen?'#CB6D62':T.mid),minWidth:56,textAlign:'right'}}, Math.round(cur)+'/'+prof.maxHp)),
+        TB? null : this.combatStats(prof,pen,cur,!isMonster))));
   }
   // 성능 시험 카드 아래 줄 — 체력 대신 지금까지 준 피해(로그 공개분 기준) · 계측백 방어/회피
   tlDmgRow(){ const c=this.combat, L=c.res.log.slice(0,c.revealed); let d=0; L.forEach(l=>{ if((l.who==='player'&&(l.type==='hit'||l.type==='crit'||(l.type==='status'&&l.dmg)))||(l.who==='monster'&&l.type==='dot')) d+=this.eng.N(l.dmg,0); });
@@ -3007,7 +2969,6 @@ class Component extends DCLogic {
     if(c.phase==='cards') return this.cardScreen();
     if(c.phase==='fleeCards') return this.fleeCardScreen();
     if(c.phase==='rest') return this.restScreen();
-    if(c.phase==='pvpWin'||c.phase==='pvpLose') return this.pvpResultScreen();
     if(!c.res) return this.phone();
     const revealed=c.res.log.slice(0,c.revealed);
     const head=this.zoneHead(c.zoneId);
@@ -3218,16 +3179,15 @@ class Component extends DCLogic {
   // ---- monster card draw (S3 · 전투 진입) ----
   focusCard(i){ if(this.combat.flipped) return; if(i!==this.combat.cardFocus) this.sfxSwipe(); this.combat.cardFocus=i; this.forceUpdate(); }
   flipCenter(){ const c=this.combat; if(c.flipped) return; const card=c.cards[c.cardFocus]; if(!card) return;
-    if(card.type==='user'){ c.pvp=card.bot; c.mProf=this.eng.coldProfile(card.bot); }
-    else { const m=this.eng.byId.monster[card.id]; if(!m) return; c.pvp=null; c.mProf=this.eng.monsterProfile(m); this.storyMeetEvent(card.id); this.eng.binderMeet(this.gs,card.id); }   // 바인더 조우 = 카드를 뒤집은 순간(사용자 10-29 · 오브제 제외는 엔진이)   // 조우 무전(MEET_AFTER) — 옛 pickCard에만 있어서 한 번도 안 불렸다(10-16)
+    { const m=this.eng.byId.monster[card.id]; if(!m) return; c.mProf=this.eng.monsterProfile(m); this.storyMeetEvent(card.id); this.eng.binderMeet(this.gs,card.id); }   // 바인더 조우 = 카드를 뒤집은 순간(사용자 10-29 · 오브제 제외는 엔진이)   // 조우 무전(MEET_AFTER) — 옛 pickCard에만 있어서 한 번도 안 불렸다(10-16)
     c.picked=c.cardFocus; c.flipped=true; c.flipAnim=true; this.forceUpdate(); requestAnimationFrame(()=>this.encFlipFx(c)); }
   // ===== 조우 카드 뒤집기 연출(10-23 · 미리보기 9차 이식 · 로컬 확인용) — 주변 어두워짐 → 떠오름(등급 높을수록 오래 버팀·유니크↑ 텐션 떨림) → 뒤집힘(두께·면 그늘·빛 스침) → 바닥에 박힘(눌림·히트스톱·화면 흔들림) → 바닥 파동·고운 먼지
-  //   등급 = 몬스터 Grade(common·rare·unique·special·boss) · PvP 상대 = unique · 오브제 = common. 카드 DOM은 명령형으로 움직이고 끝나면 vdom 정본값(rotateY(180deg))으로 되돌린다.
+  //   등급 = 몬스터 Grade(common·rare·unique·special·boss) · 오브제 = common. 카드 DOM은 명령형으로 움직이고 끝나면 vdom 정본값(rotateY(180deg))으로 되돌린다.
   encFlipFx(c){ const el=document.querySelector('[data-guide="raid-card"]'), rot=el&&el.firstElementChild, box=el&&el.parentElement;
     let restoreFaces=null;
     const done=()=>{ if(rot){ rot.style.transition='none'; rot.style.transform='rotateY(180deg)'; void rot.offsetWidth; } if(restoreFaces) restoreFaces(); requestAnimationFrame(()=>{ if(rot) rot.style.transition='transform .55s cubic-bezier(.2,.8,.2,1)'; }); c.flipAnim=false; if(this.combat===c) this.forceUpdate(); };   // 정본값으로 '즉시' — 전환 애니가 걸리면 0.55초 동안 앞면이 등을 보여 카드가 사라졌다
     if(!el||!rot||!box){ this.sfxFlip(); done(); return; }
-    const gk=c.pvp?'unique':String((c.mProf&&c.mProf.grade)||'common').toLowerCase(), gi=Math.max(0,['common','rare','unique','special','boss'].indexOf(gk));
+    const gk=String((c.mProf&&c.mProf.grade)||'common').toLowerCase(), gi=Math.max(0,['common','rare','unique','special','boss'].indexOf(gk));
     const GG=[{dark:.3,hold:0,waves:1,a:.14,shake:1,stop:0,ten:0,dust:520,haze:44,tint:.08},{dark:.5,hold:100,waves:2,a:.17,shake:1.2,stop:30,ten:0,dust:720,haze:54,tint:.5},{dark:.66,hold:200,waves:2,a:.22,shake:1.8,stop:45,ten:1.6,dust:950,haze:64,tint:.55},{dark:.8,hold:320,waves:3,a:.27,shake:2.6,stop:60,ten:2.8,dust:1250,haze:78,tint:.6},{dark:.92,hold:480,waves:3,a:.34,shake:3.6,stop:80,ten:4.2,dust:1600,haze:96,tint:.65}][gi];
     const hex=GRADECOL[gk]||GRADECOL.common, col=(()=>{ const m=String(hex).match(/\d+/g); let v=m&&m.length>=3&&/rgb/.test(hex)?m.slice(0,3).map(Number):[parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16)]; return v.map(x=>Math.round(x+(255-x)*.4)); })();
     const rgba=(a)=>'rgba('+col[0]+','+col[1]+','+col[2]+','+a+')';
@@ -3689,7 +3649,7 @@ float midPoint=0.20;float aa=smoothstep(midPoint-uBlend*0.5,midPoint+uBlend*0.5,
     const isM=this.state.combatSheet==='monster';
     const prof=isM?c.mProf:(c.prof||this.eng.playerProfile(this.gs,false));
     if(!prof) return null;
-    const card = this.tiltCard(isM? (c.pvp? this.userFront(prof) : this.monsterFront(prof,true,true)) : this.playerFront(prof,true), undefined, true);   // 전투 중 상세 카드도 테두리 빛 순환 · clip = 스크롤 상자 안이라 빛 캔버스가 스크롤 영역을 넓혀 카드가 손으로 밀리던 것 막음(11-02 실기 제보)
+    const card = this.tiltCard(isM? this.monsterFront(prof,true,true) : this.playerFront(prof,true), undefined, true);   // 전투 중 상세 카드도 테두리 빛 순환 · clip = 스크롤 상자 안이라 빛 캔버스가 스크롤 영역을 넓혀 카드가 손으로 밀리던 것 막음(11-02 실기 제보)
     return h('div',{onClick:()=>this.setState({combatSheet:null}),style:{position:'absolute',inset:0,background:'oklch(0.100 0.005 264 / 0.72)',display:'flex',flexDirection:'column',zIndex:34,animation:'rlFade .18s'}},
       h('div',{style:{flex:'1 1 auto',minHeight:0,display:'flex',alignItems:'center',justifyContent:'center',padding:'24px 16px'}},
         h('div',{onClick:e=>e.stopPropagation(),style:{maxHeight:'100%',overflowY:'auto',overflowX:'hidden',overscrollBehavior:'contain',animation:'rlIn .22s cubic-bezier(.2,.8,.2,1)'}}, card)),
@@ -3722,7 +3682,7 @@ float midPoint=0.20;float aa=smoothstep(midPoint-uBlend*0.5,midPoint+uBlend*0.5,
                   (flat&&flipped)?null:h('div',{style:flipBackS(flat,flipped&&!c.flipAnim,'monster_back')},   /* 뒤집기 연출 중엔 뒷면을 숨기지 않는다(뒤면 가림은 backface-visibility가 맡음) */
                     isBossBack? h('div',{style:{position:'absolute',inset:0,pointerEvents:'none',borderRadius:8,animation:'rlBossTell 5.5s ease-in-out infinite'}}):null,
                     flat?null:h('div',{key:'fdb','data-fdim':1,style:{position:'absolute',inset:0,borderRadius:8,background:'#000',opacity:0,pointerEvents:'none'}})),
-                  (isCenter&&!(flat&&!flipped))? h('div',{style:flipFrontS(flat,flipped)}, flipped?(c.pvp?this.userFront(c.mProf):this.monsterFront(c.mProf)):null, (!flat&&flipped)?h('div',{key:'fdf','data-fdim':1,style:{position:'absolute',inset:0,zIndex:50,background:'#000',opacity:0,pointerEvents:'none'}}):null):null,
+                  (isCenter&&!(flat&&!flipped))? h('div',{style:flipFrontS(flat,flipped)}, flipped?this.monsterFront(c.mProf):null, (!flat&&flipped)?h('div',{key:'fdf','data-fdim':1,style:{position:'absolute',inset:0,zIndex:50,background:'#000',opacity:0,pointerEvents:'none'}}):null):null,
                   flat?null:h('div',{key:'edl',style:{position:'absolute',left:-1,top:3,bottom:3,width:3,borderRadius:2,background:'#0a0b0d',transform:'rotateY(90deg)'}}),   // 카드 두께(옆면) — 90°에서도 사라지지 않게
                   flat?null:h('div',{key:'edr',style:{position:'absolute',right:-1,top:3,bottom:3,width:3,borderRadius:2,background:'#0a0b0d',transform:'rotateY(90deg)'}}))); }),
         (!flipped? cardNav(c.cardFocus, c.cards.length, ()=>this.focusCard(Math.max(0,c.cardFocus-1)), ()=>this.focusCard(Math.min(c.cards.length-1,c.cardFocus+1))) : null)),
@@ -3776,7 +3736,7 @@ float midPoint=0.20;float aa=smoothstep(midPoint-uBlend*0.5,midPoint+uBlend*0.5,
         h('div',{style:{padding:'8px 0',fontFamily:T.mono,fontSize:10.5,color:'rgb(75,77,82)'}}, ok?(this.en()?'Slip away with what you carry.':'가진 것을 들고 빠져나간다.'):(this.en()?'Combat is imminent, brace yourself.':'곧 전투에 돌입한다, 준비하자.'))));
   }
   fleeCardScreen(){
-    // 헤더는 전투·카드 화면과 같은 규격 — 존 아트 배경 + 키커(도시 영문) + 타이틀(존명) + 우측 보스/PvP 칩.
+    // 헤더는 전투·카드 화면과 같은 규격 — 존 아트 배경 + 키커(도시 영문) + 타이틀(존명) + 우측 위험도 칩.
     const c=this.combat, g=this.gs; const head=this.zoneHead(c.zoneId);
     const flipped=c.fleeFlipped, ok=c.fleeSuccess, col=ok?'rgb(131,178,137)':'rgb(196,103,93)';
     // 실패해도 곧장 전투가 아니라 다음 조우 카드로 간다 — 문구도 그에 맞춘다.
@@ -3842,203 +3802,6 @@ float midPoint=0.20;float aa=smoothstep(midPoint-uBlend*0.5,midPoint+uBlend*0.5,
     if(ef==='heal'||ef==='stamina') this.qOnHeal();              // 연전의 '무힐' 조건 — 회복을 쓰면 연승이 끊긴다
     this.forceUpdate();
   }
-
-  // ---- PvP (콜드데이터) · 조우 카드 뒷면은 몬스터와 동일, 플립 시 생존자 카드 ----
-  maskedStatLines(){
-    const rows=[[this.t('stat_atk'),'??',this.t('stat_def'),'??'],[this.t('stat_atk_speed'),'??',this.t('stat_accuracy'),'??'],[this.t('stat_evasion'),'??',this.t('stat_crit_chance'),'??'],[this.t('stat_crit_resist'),'??',this.t('stat_status_resist'),'??'],[this.t('status_effect'),'??',this.t('stat_potency'),'??']];
-    const cell=(k,v)=>h('div',{style:{flex:1,display:'flex',justifyContent:'space-between',gap:8,minWidth:0}}, h('span',{style:{color:T.lo}},k), h('span',{style:{color:T.mid,letterSpacing:'.06em'}},v));
-    return h('div',{style:{display:'flex',flexDirection:'column',gap:6,fontFamily:T.mono,fontSize:11}}, ...rows.map((r,i)=>h('div',{key:i,style:{display:'flex',gap:18}}, cell(r[0],r[1]), cell(r[2],r[3]))));
-  }
-  userFront(m){
-    return h('div',{style:{width:342,background:T.s1,border:'1px solid '+T.line,borderRadius:8,overflow:'hidden',boxShadow:'0 14px 44px rgba(0,0,0,.5)',animation:'rlIn .28s'}},
-      h('div',{style:{position:'relative',height:140,overflow:'hidden',background:T.s3,backgroundImage:'repeating-linear-gradient(135deg, transparent 0 6px, oklch(0.27 0.008 264) 6px 7px)'}},
-        h('img',{src:PVP_COLD_ART,alt:'',draggable:false,onError:e=>{e.target.style.display='none';},style:{position:'absolute',inset:0,width:'100%',height:'100%',objectFit:'cover',objectPosition:PVP_COLD_POS}}),   // PvP 상대 공용 실루엣(봇 전원 한 장 · 10-21)
-        h('div',{style:{position:'absolute',left:13,bottom:10,fontFamily:T.mono,fontSize:9.5,color:T.sato,letterSpacing:'.1em'}}, this.t('kicker_userdata'))),
-      h('div',{style:{padding:'12px 15px 0'}},
-        h('div',{style:{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}},
-          h('span',{style:{...this.titleF(),fontSize:18,lineHeight:'20.4px',color:T.hi,whiteSpace:'nowrap'}}, this.ttx(m.name,18,20.4))),   // 이름 = 몬스터 카드와 같은 구운 타이틀 글자 18 · TIER 칩·콜드데이터 칩 삭제(10-21 사용자)
-        m.desc?h('div',{style:{fontFamily:T.sans,fontSize:11.5,color:T.lo,lineHeight:1.5,marginTop:5}}, m.desc):null,
-        h('div',{style:{display:'flex',alignItems:'center',gap:9,margin:'11px 0'}}, h('span',{style:{fontFamily:T.mono,fontSize:9.5,color:T.lo,width:48}},this.t('stat_hp')), h('div',{style:{flex:1,height:6,background:T.s3,borderRadius:99,overflow:'hidden',backgroundImage:'repeating-linear-gradient(45deg, transparent 0 5px, oklch(0.30 0.009 264) 5px 6px)'}}), h('span',{style:{fontFamily:T.mono,fontSize:12,color:T.lo,width:44,textAlign:'right',letterSpacing:'.06em'}}, '???')),
-        this.maskedStatLines()),
-      h('div',{style:{padding:'10px 15px',fontFamily:T.mono,fontSize:10,color:T.faint,borderTop:'1px solid '+T.line,marginTop:12,lineHeight:1.6}},
-        this.t('equip_gear_unknown'),
-        h('div',{style:{marginTop:3,color:T.lo}}, this.t('pvp_hint'))));
-  }
-  // 승리 → 결과 카드 round(1/pvp_win_reward_rate)장 중 1장 당첨 (복제 · 상대 무손실)
-  setupPvpReward(){
-    const c=this.combat;
-    const n=3;   // PvP 승리 드로우 = 무조건 3장. 전리품 획득은 뒤집을 때 pvp_win_reward_rate로 판정(pickPvpCard)
-    this.sfxDealIn(n);
-    c.pvpCards={ kind:'win', n, hit:-1, prize:null, picked:null, got:null, lost:null }; c.pvpFocus=Math.floor(n/2);
-  }
-  // 패배 → 도주 카드 round(1/pvp_flee_fail_rate)장 중 1장 실패 (내 착용템 1개 영구 소실)
-  setupPvpFlee(){
-    const c=this.combat;
-    const eqUids=EQ_GEAR.map(s=>this.gs.equip[s]).filter(Boolean);
-    const failRate=this.eng.N(this.eng.DATA.config.pvp_flee_fail_rate,0.33);
-    const nCards=failRate>0? Math.min(10,Math.max(1,Math.round(1/failRate))) : 3;   // 0이면 1/0 = 무한 장 → 화면이 깨진다(11-12). 0 = 잃는 카드 없음
-    const lossUid=(eqUids.length&&failRate>0)?eqUids[Math.floor(Math.random()*eqUids.length)]:null;
-    this.sfxDealIn(nCards);
-    c.pvpCards={ kind:'flee', n:nCards, hit:lossUid?Math.floor(Math.random()*nCards):-1, lossUid, picked:null, got:null, lost:null }; c.pvpFocus=Math.floor(nCards/2);
-  }
-  pickPvpCard(i){
-    const c=this.combat, pc=c.pvpCards; if(!pc||pc.picked!=null) return;
-    pc.picked=i;
-    if(pc.kind==='win'){
-      // 뒤집은(선택한) 카드에서 전리품 획득 여부 판정 = pvp_win_reward_rate
-      const rate=this.eng.N(this.eng.DATA.config.pvp_win_reward_rate,0.33);
-      const pool=this.eng.coldEquippedList(c.pvp)||[];
-      if(pool.length && Math.random()<rate){
-        const prize=pool[Math.floor(Math.random()*pool.length)];
-        // 자동으로 가방에 밀어 넣지 않는다 — 일반 전투와 똑같이 루팅 화면에서 직접 담는다.
-        const clone=this.eng.cloneGearInstance(prize); clone.qty=1; clone.locked=false;
-        pc.got=clone; pc.prize=prize; c.runLoot.push({id:clone.id,qty:1}); c.pvpLootPending=clone;
-        setTimeout(()=>this.openPvpLoot(), 900);   // 카드 플립 연출을 보여준 뒤 전환
-      } else {
-        // 꽝 — 「탐색 실패」 카드를 잠깐 보여준 뒤 일반 전투 종료 화면으로(사용자 11-02 · 일반 전투와 같은 흐름)
-        setTimeout(()=>{ if(this.combat===c && c.phase==='pvpWin'){ c.phase='won'; this.forceUpdate(); } }, 1200);
-      }
-    } else {
-      if(i===pc.hit&&pc.lossUid){
-        this._lossSeq=(this._lossSeq||0)+1;   // 손실 연출 노드 키 — 재사용된 canvas에 연출이 눌어붙는 것 방지
-        const inst=this.eng.instById(this.gs,pc.lossUid); pc.lost=inst;
-        const e=this.gs.equip; EQ_GEAR.forEach(s=>{ if(e[s]===pc.lossUid) e[s]=null; });
-        this.gs.bag=this.gs.bag.filter(x=>x.uid!==pc.lossUid); this.gs.vault=this.gs.vault.filter(x=>x.uid!==pc.lossUid);
-        const full=this.eng.playerProfile(this.gs,false); this.gs.maxHp=full.maxHp;
-      }
-      // 도주 트랙 종료 = 생존 (PvP 패배엔 death_durability_loss·소지품 손실 미적용)
-      if(this.gs.hp<=0) this.gs.hp=1;
-      this.gs.hp=Math.min(this.gs.hp,this.gs.maxHp);
-    }
-    this.forceUpdate();
-  }
-  // PvP 승리 전리품 → 일반 전투와 동일한 루팅 화면(lootmanage)으로 진입.
-  // 사전 소지품을 lm.bag으로 옮기는 부분까지 finishCombat와 같다(커밋 시 되돌아온다).
-  openPvpLoot(){
-    const c=this.combat, clone=c&&c.pvpLootPending; if(!clone) return;
-    c.pvpLootPending=null; c.phase='won';   // 담고 돌아오면 일반 전투 종료 화면([가방]·[휴식] + [다음 전투]/[귀환]) — 11-02
-    const lm={view:'field',focus:0,fromCombat:true,field:[clone],bag:[],opened:new Set([clone.uid])};
-    this.lmLoadBag(lm); this.setState({screen:'lootmanage'});
-  }
-  // ---- PvP 결과: 몬스터 조우 카드와 동일한 3장 캐러셀 플립 ----
-  focusPvp(i){ const pc=this.combat.pvpCards; if(!pc||pc.picked!=null) return; const v=Math.max(0,Math.min(pc.n-1,i)); if(v!==this.combat.pvpFocus) this.sfxSwipe(); this.combat.pvpFocus=v; this.forceUpdate(); }
-  flipPvp(){ const c=this.combat, pc=c.pvpCards; if(!pc||pc.picked!=null) return; this.sfxFlip(); const f=c.pvpFocus!=null?c.pvpFocus:Math.floor(pc.n/2); this.pickPvpCard(f); }
-  pvpCardHeight(){ const pc=this.combat.pvpCards; if(pc&&pc.kind==='win'&&pc.got) return this.lootCardH(pc.got); if(pc&&pc.kind==='flee'&&pc.picked===pc.hit&&pc.lost) return this.lootCardH(pc.lost); return 442; }
-  // card-action-Search-Failed (.fig 2163:8068) — PvP 전리품 획득 실패
-  // PvP 장면 카드(아트 + 분류 + 제목 + 설명) — 탐색 실패 / 패배+안뺏김(도주 성공) 2종 공용(아트·색·문구만 다르다).
-  sceneCard(art,cat,catCol,title,desc){
-    const C1='rgb(24,25,29)', LN='rgb(54,56,60)', HI='rgb(234,235,238)', MUT='rgb(75,77,82)', PVP='rgb(196,103,93)';
-    return h('div',{style:{width:342,height:'min(442px, 100%)',boxSizing:'border-box',background:C1,border:'1px solid '+LN,borderRadius:8,overflow:'hidden',display:'flex',flexDirection:'column',alignItems:'flex-start'}},
-      h('div',{style:{position:'relative',flex:'1 1 auto',minHeight:60,alignSelf:'stretch',background:'#0f1013',backgroundImage:'url(assets/art/scenes/'+art+'.webp)',backgroundSize:'cover',backgroundPosition:'center'}},
-        h('div',{style:{position:'absolute',right:17,top:15,width:38,height:20,boxSizing:'border-box',borderRadius:4,background:'rgba(10,11,14,0.55)',border:'1px solid rgba(222,222,222,0.18)',display:'flex',alignItems:'center',padding:'0 8px'}},
-          h('span',{style:{fontFamily:T.mono,fontSize:9.5,lineHeight:'100%',letterSpacing:'1.33px',color:PVP,whiteSpace:'nowrap'}}, 'PVP')),
-        h('div',{style:{position:'absolute',left:0,bottom:0,width:340,height:80,background:'linear-gradient(180deg, rgba(0,0,0,0) 0%, '+C1+' 100%)'}}),
-        h('span',{style:{position:'absolute',left:15,bottom:13,fontFamily:T.mono,fontSize:10,lineHeight:'100%',letterSpacing:'0.8px',color:catCol,whiteSpace:'nowrap'}}, cat)),
-      h('div',{style:{height:64,alignSelf:'stretch',flexShrink:0,boxSizing:'border-box',padding:'13px 15px',display:'flex',flexDirection:'column',alignItems:'flex-start'}},
-        h('div',{style:{height:21,alignSelf:'stretch',flexShrink:0,display:'flex',alignItems:'center'}}, h('span',{style:{...this.titleF(),fontSize:17,lineHeight:'20.4px',color:HI,whiteSpace:'nowrap'}}, this.ttx(title,17,20.4))),
-        h('div',{style:{height:30,alignSelf:'stretch',flexShrink:0,boxSizing:'border-box',padding:'8px 0',display:'flex',alignItems:'center'}}, h('span',{style:{fontFamily:T.mono,fontSize:10.5,lineHeight:'100%',color:MUT,whiteSpace:'nowrap'}}, desc))),
-      h('div',{style:{width:340,height:60,flexShrink:0,boxSizing:'border-box',borderRight:'1px solid '+LN,borderBottom:'1px solid '+LN,borderLeft:'1px solid '+LN}}));
-  }
-  searchFailedCard(){ return this.sceneCard('Search-Failed',this.t('search_failed_cat'),'rgb(165,172,178)',this.t('search_failed_title'),this.t('search_failed_desc')); }
-  escapeSafeCard(){ return this.sceneCard('flee-Success',this.t('kicker_escape'),'rgb(131,178,137)',this.t('combat_flee_success'),this.t('combat_escaped')); }
-  // 패배+뺏김 = 잃은 내 아이템 카드 + 빨간 비네트 → 글리치 소멸 연출
-  lostItemCard(inst){
-    if(!inst) return this.escapeSafeCard();
-    // ⚠️ DC 노드 재사용 함정: key가 같으면 canvas._glInit(=이미 초기화됨)과 이전 런의 명령형
-    // opacity/filter가 그대로 남아 두 번째 손실부터 연출이 안 돌고 카드가 빈칸으로 보인다.
-    // 플립마다 고유 key로 노드를 새로 만들고, 마운트 시 명령형 스타일을 비워 vdom 값으로 되돌린다.
-    const k='loss'+(this._lossSeq||0);
-    const reset=el=>{ if(el){ el.style.opacity=''; el.style.filter=''; } };
-    return h('div',{key:k,className:'pvp-loss',style:{position:'relative',width:342,height:'100%'}},
-      h('div',{key:k+'c',ref:reset,className:'pvp-loss-card',style:{position:'absolute',inset:0,willChange:'opacity,filter'}}, this.lootCardBig(inst,true)),
-      h('canvas',{key:k+'x',ref:el=>this.mountLossFx(el),style:{position:'absolute',inset:0,width:'100%',height:'100%',borderRadius:8,pointerEvents:'none',zIndex:8,opacity:0}}),
-      h('div',{key:k+'v',ref:reset,className:'pvp-loss-vig',style:{position:'absolute',inset:0,pointerEvents:'none',zIndex:9,borderRadius:8,boxShadow:'inset 0 0 60px 16px rgba(196,44,40,.75)',opacity:0}}));
-  }
-  mountLossFx(el){ if(!el || el._glInit) return; el._glInit=true; try{ this._initLossFx(el); }catch(e){} }
-  _initLossFx(canvas){
-    var gl=null; try{ gl=canvas.getContext('webgl',{alpha:true,premultipliedAlpha:false,antialias:true})||canvas.getContext('experimental-webgl'); }catch(e){ return; }
-    if(!gl) return;
-    var dpr=Math.min((window.devicePixelRatio||1),2);
-    var VERT='attribute vec2 p;varying vec2 vUv;void main(){vUv=p*0.5+0.5;gl_Position=vec4(p,0.0,1.0);}';
-    var FRAG=`precision highp float;
-varying vec2 vUv;
-uniform float uTime;uniform vec3 uColor;uniform float uSpeed;uniform float uScale;uniform float uRotation;uniform float uNoiseIntensity;uniform float uReveal;
-const float e=2.71828182845904523536;
-float noise(vec2 texCoord){float G=e;vec2 r=(G*sin(G*texCoord));return fract(r.x*r.y*(1.0+texCoord.x));}
-vec2 rotateUvs(vec2 uv,float angle){float c=cos(angle);float s=sin(angle);mat2 rot=mat2(c,-s,s,c);return rot*uv;}
-void main(){
-  float rnd=noise(gl_FragCoord.xy);
-  vec2 uv=rotateUvs(vUv*uScale,uRotation);
-  vec2 tex=uv*uScale;
-  float tOffset=uSpeed*uTime;
-  tex.y+=0.03*sin(8.0*tex.x-tOffset);
-  float pattern=0.6+0.4*sin(5.0*(tex.x+tex.y+cos(3.0*tex.x+5.0*tex.y)+0.02*tOffset)+sin(20.0*(tex.x+tex.y-0.1*tOffset)));
-  vec3 rgb=uColor*pattern-rnd/15.0*uNoiseIntensity;
-  float thr=mix(1.16,0.06,uReveal);
-  float a=smoothstep(thr-0.16,thr+0.16,pattern);
-  a=clamp(a-rnd*0.10*(1.0-uReveal),0.0,1.0);
-  gl_FragColor=vec4(rgb,a);
-}`;
-    var prog=glProgram(gl,VERT,FRAG); if(!prog) return;
-    gl.useProgram(prog);
-    var buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
-    var loc=gl.getAttribLocation(prog,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
-    var U={};['uTime','uColor','uSpeed','uScale','uRotation','uNoiseIntensity','uReveal'].forEach(function(n){U[n]=gl.getUniformLocation(prog,n);});
-    gl.uniform3f(U.uColor,0.86,0.19,0.16);gl.uniform1f(U.uSpeed,2.5);gl.uniform1f(U.uScale,1.0);gl.uniform1f(U.uRotation,0.0);gl.uniform1f(U.uNoiseIntensity,1.5);gl.uniform1f(U.uReveal,0.0);
-    function size(){var w=canvas.clientWidth||342,hh=canvas.clientHeight||460;canvas.width=Math.max(1,Math.round(w*dpr));canvas.height=Math.max(1,Math.round(hh*dpr));gl.viewport(0,0,canvas.width,canvas.height);}
-    size();
-    var wrap=canvas.parentElement;
-    var cardEl=wrap?wrap.querySelector('.pvp-loss-card'):null, vigEl=wrap?wrap.querySelector('.pvp-loss-vig'):null;
-    var uTime=0,last=0,start=0,raf=0,LEAD=560;
-    function clamp(x){return x<0?0:(x>1?1:x);}
-    function seg(t,a,b){return clamp((t-a)/(b-a));}
-    function ease(x){return x*x*(3.0-2.0*x);}
-    function stop(){ try{cancelAnimationFrame(raf);var ext=gl.getExtension('WEBGL_lose_context');if(ext)ext.loseContext();}catch(_){} }
-    function frame(now){
-      if(!canvas.isConnected){ stop(); return; }
-      raf=requestAnimationFrame(frame);
-      if(!last){last=now;start=now;}
-      var dt=(now-last)/1000; last=now;
-      if(canvas.clientWidth>0 && canvas.width!==Math.round(canvas.clientWidth*dpr)) size();
-      uTime+=0.6*dt;
-      gl.uniform1f(U.uTime,uTime); gl.drawArrays(gl.TRIANGLES,0,3);
-      var el=(now-start)-LEAD; if(el<0) el=0;
-      var vg=Math.min(seg(el,0,500),1-seg(el,2700,3550)); if(vigEl) vigEl.style.opacity=vg.toFixed(3);
-      var so=Math.min(seg(el,350,900),1-seg(el,2700,3550)); canvas.style.opacity=so.toFixed(3);
-      var rev=ease(seg(el,550,2500)); gl.uniform1f(U.uReveal,rev);
-      if(cardEl){ cardEl.style.opacity=(1-ease(seg(el,750,2450))).toFixed(3); cardEl.style.filter='saturate('+(1-0.45*rev).toFixed(3)+') brightness('+(1-0.32*rev).toFixed(3)+')'; }
-      if(el>3650){ stop(); }
-    }
-    raf=requestAnimationFrame(frame);
-  }
-  pvpResultCardFace(i){ const pc=this.combat.pvpCards; if(pc.kind==='win') return pc.got? this.lootCardBig(pc.got,true) : this.searchFailedCard(); if(pc.kind==='flee'&&i===pc.hit&&pc.lossUid) return this.lostItemCard(pc.lost); return this.escapeSafeCard(); }
-  pvpResultScreen(){
-    const c=this.combat, pc=c.pvpCards, win=pc.kind==='win';
-    const head=this.zoneHead(c.zoneId);
-    const focus=c.pvpFocus!=null?c.pvpFocus:Math.floor(pc.n/2);
-    const done=pc.picked!=null;
-    return h('div',{style:{position:'relative',flex:1,display:'flex',flexDirection:'column',overflow:'hidden'}},
-      // 배경 = 존 아트 (screen-battle-pvp-*.svg) · 헤더는 다른 전투 화면과 같은 규격
-      this.zoneBg(c.zoneId),
-      this.battleHeader(head.kicker, head.title, this.dangerChip()),
-      // 승리 드로우는 전리품을 얻을 수 있는 화면이라 소지품 칩을 띄운다(패배 트랙은 없음)
-      win? this.belongingsChips() : null,
-      h('div',{ref:(el)=>{ if(el&&el.clientHeight&&el.clientHeight!==this._pvpStageH){ this._pvpStageH=el.clientHeight; this.forceUpdate(); } },onPointerDown:(e)=>{this._px=e.clientX;this._pmoved=false;},onPointerMove:(e)=>{if(this._px!=null&&Math.abs(e.clientX-this._px)>8)this._pmoved=true;},onPointerUp:(e)=>{if(this._px==null)return;const dx=e.clientX-this._px;this._px=null;if(pc.picked!=null)return;if(Math.abs(dx)>30){ if(dx<0)this.focusPvp(focus+1); else this.focusPvp(focus-1); }},style:{zIndex:1,flex:win?'0 1 502px':'1 1 auto',minHeight:0,position:'relative',overflow:'hidden'}},
-        Array.from({length:pc.n}).map((_,i)=>{ const off=i-focus, abs=Math.abs(off); const isCenter=off===0; const ch=(done&&i===pc.picked)?this.pvpCardHeight():474; const fit=Math.min(1,(this._pvpStageH?this._pvpStageH-16:ch)/ch); const x=off*250*fit, s=(isCenter?1:0.9)*fit; let o=1; const flippedThis=done&&i===pc.picked; if(done&&!flippedThis) o=0; const rot=flippedThis?180:0; const settled=this.flipSettled(c,'pvp'+i,flippedThis); const flat=settled||!flippedThis;
-            return h('div',{key:i,onClick:()=>{ if(this._pmoved||pc.picked!=null) return; isCenter?this.flipPvp():this.focusPvp(i); },
-              style:{position:'absolute',left:'50%',top:'50%',width:342,height:ch,transform:'translate(calc(-50% + '+x+'px), -50%) scale('+s+')',opacity:isCenter?1:o,filter:isCenter?'none':'brightness(0.9)',zIndex:isCenter?20:10-abs,transition:isCenter?'transform .4s cubic-bezier(.16,1,.3,1)':'transform .4s cubic-bezier(.16,1,.3,1),opacity .3s',cursor:pc.picked!=null?'default':'pointer',touchAction:'none',...(flat?null:{perspective:'1200px'}),pointerEvents:(done&&!flippedThis)?'none':'auto'}},
-              h('div',{style:flipRotS(flat,rot)},
-                (flat&&flippedThis)?null:h('div',{style:flipBackS(flat,flippedThis,'pvp_back')}),
-                (flat&&!flippedThis)?null:h('div',{style:flipFrontS(flat,flippedThis)}, flippedThis?this.pvpResultCardFace(i):null))); }),
-        (!done? cardNav(focus, pc.n, ()=>this.focusPvp(focus-1), ()=>this.focusPvp(focus+1)) : null)),
-      !done? h('div',{style:{position:'relative',zIndex:1,flex:'0 0 auto',display:'flex',justifyContent:'center',gap:8,padding:'0 0 14px'}}, ...Array.from({length:pc.n}).map((_,i)=>h('div',{key:i,style:{width:12,height:2,borderRadius:1,background:i===focus?T.mid:T.s3}}))) : null,
-      win? h('div',{style:{flex:'1 1 auto',minHeight:0}}) : null,
-      // 승리는 뒤집은 뒤 일반 전투 종료 화면(phase 'won')으로 넘어가므로 버튼이 없다(11-02) — 패배 트랙만 여기서 끝낸다.
-      (done&&!win)? h('div',{style:{position:'relative',zIndex:1,flex:'0 0 auto',padding:'0 16px 26px'}},
-        h('div',{style:{background:'#18191D',border:'1px solid #36383C',borderRadius:24,padding:24,display:'flex',gap:8}},
-          h('button',{onClick:()=>this.death(),style:{flex:1,height:48,boxSizing:'border-box',borderRadius:999,border:'none',background:'#212227',color:'#C4675D',fontFamily:T.sans,fontSize:12,fontWeight:400,cursor:'pointer'}}, this.t('btn_return')))) : null);
-  }
-
 
   // 플립 완료 후 3D 탈출(settle) — preserve-3d+rotateY(180) 잔류가 일부 모바일 GPU에서 반투명 합성을 유발.
   // 카드가 뒤집히면 650ms(플립 .55s 종료) 뒤 settle → 렌더를 평면(transform 없음)으로 전환해 반투명을 원천 차단.
@@ -4635,7 +4398,7 @@ void main(){
       h('div',{style:{display:'flex',flexDirection:'column',alignItems:'flex-end',gap:5}}, ...(ins[i]&&ins[i].length?ins[i]:[{stat:'-',v:0}]).map((g,j)=>
         h('span',{key:j,style:{fontFamily:T.mono,fontSize:12,lineHeight:'100%',color:i<done?HI:LO,textAlign:'right',whiteSpace:'nowrap'}}, g.stat==='-'?'—':this.eng.fxLabel(g.stat,g.v)))));
     return h('div',{style:{position:'relative',width:342,height:fixed?this.lootCardH(inst):'100%',boxSizing:'border-box',background:C1,border:'1px solid '+LN,borderRadius:8,overflow:'hidden',display:'flex',flexDirection:'column',alignItems:'flex-start',boxShadow:'0 14px 44px rgba(0,0,0,.5)'}},
-      h('div',{style:{position:'relative',height:246,alignSelf:'stretch',flexShrink:0,backgroundColor:ART,backgroundImage:artUrl?('url('+artUrl+')'):'repeating-linear-gradient(135deg, transparent 0 6px, oklch(0.27 0.008 264) 6px 7px)',backgroundSize:'cover',backgroundPosition:'center',backgroundRepeat:'no-repeat'}},
+      h('div',{style:{position:'relative',height:246,alignSelf:'stretch',flexShrink:0,backgroundColor:ART,backgroundImage:artUrl?('url('+artUrl+')'):'repeating-linear-gradient(135deg, transparent 0 6px, oklch(0.27 0.008 264) 6px 7px)',backgroundSize:'cover',backgroundPosition:MONSTER_ART_POS[mid]||'center',backgroundRepeat:'no-repeat'}},
         h('div',{style:{position:'absolute',left:0,top:166,width:'100%',height:80,background:'linear-gradient(180deg, rgba(0,0,0,0) 0%, '+C1+' 100%)'}}),
         h('div',{style:{position:'absolute',top:15,right:17,boxSizing:'border-box',borderRadius:4,background:'rgba(10,11,14,0.55)',border:'1px solid rgba(222,222,222,0.18)',padding:'3px 8px',display:'inline-flex',alignItems:'center'}},
           h('span',{style:{fontFamily:T.mono,fontSize:9.5,lineHeight:'100%',letterSpacing:'1.33px',color:HI,whiteSpace:'nowrap'}}, grade)),
@@ -4766,7 +4529,7 @@ void main(){
     // 귀중품 가치는 흥정 전까지 완전 숨김(미감정 원칙) — 흥정 후에만 확정값 노출
     const allStats=val?[[this.en()?'Value':'가치', (inst.value!=null? Math.round(this.eng.N(inst.value)).toLocaleString() : (this.en()?'Unknown':'알 수 없음')), (inst.value!=null&&inst.valueUp===false)?'#C4675D':'#83B289']]:(isBag?[[this.en()?'Slots':'슬롯',String(this.eng.N(s.Capacity)),'#83B289']]:(isAcc?accRows():((isGear||liq||md||s.Category==='Medicine'||s.Category==='Food')?this.itemDetailStats(inst):[])));
     const stats=this.enhStatFx(inst, allStats.filter(([k])=>k!==this.t('item_durability')));   // 강화 연출 중이면 바뀐 줄만 카운트(enhStatFx)
-    const desc=this.tx(this.eng.displaySrc(inst),'Description')||(inst.kind==='talisman'&&(this.tx(s,'EffectDesc')||s.EffectDesc_KR))||(liq&&(this.tx(liq,'Description')||this.tx(liq,'Notes')))||(md&&this.t(String(md.Tag)==='weapon'?'module_fits_weapon':'module_fits_armor'))||'';
+    const desc=(inst.kind==='talisman'&&(this.tx(s,'EffectDesc')||s.EffectDesc_KR))||this.tx(this.eng.displaySrc(inst),'Description')||(liq&&(this.tx(liq,'Description')||this.tx(liq,'Notes')))||(md&&this.t(String(md.Tag)==='weapon'?'module_fits_weapon':'module_fits_armor'))||'';
     // ★소켓 개수는 **제작 순간에 굴려진다**(engine.mkInstance: randInt(0,SocketMax)).
     //   제작 미리보기(mask==='?')가 굴린 값은 결과물과 무관하므로 보여주면 거짓말이 된다
     //   (목업 screen-hideout-workbench-create2에도 MODULE 섹션이 없다). 섹션을 통째로 감춘다.
@@ -4838,7 +4601,10 @@ void main(){
       // FOOTER — 내구도를 가진 장비(무기·갑옷·장신구)만. 설명을 아래로 내려야 내구도가 타이틀 바로 밑에 붙는다.
       // (소모품/정크/모듈/술은 내구도가 없어 설명이 제목 바로 아래에 온다)
       (isGear||isAcc)?h('div',{style:{alignSelf:'stretch',flexShrink:0,boxSizing:'border-box',padding:'3px 15px 16px',display:'flex',alignItems:'flex-start'}},
-        h('span',{style:{fontFamily:T.mono,fontSize:10.5,lineHeight:1.5,color:desc?SUB:MUT,maxWidth:'100%'}}, desc||this.t('item_desc_label'))):null);
+        h('span',{style:{fontFamily:T.mono,fontSize:10.5,lineHeight:1.5,color:desc?SUB:MUT,maxWidth:'100%'}}, desc||this.t('item_desc_label'))):null,
+      // 징표 = 효과가 제목 밑, 서사 설명(Talisman.Description)은 맨 아래. 열이 비면 아무것도 안 그린다(2026-12-27 · 송신탑 고유 징표)
+      (inst.kind==='talisman'&&this.tx(s,'Description')&&s.Description!=='-')?h('div',{style:{alignSelf:'stretch',flexShrink:0,boxSizing:'border-box',padding:'3px 15px 16px'}},
+        h('span',{style:{fontFamily:T.mono,fontSize:10.5,lineHeight:1.5,color:LO}}, this.tx(s,'Description'))):null);
   }
   catKey(cat){ const map={Weapon:'item_slot_weapon',Head:'item_head',Body:'item_body',Hands:'item_hands',Feet:'item_feet',Medicine:'item_medicine',Food:'item_food',Junk:'item_junk',Valuable:'item_quest',Quest:'item_questitem',Key:'item_key',Accessory:'item_accessory',Talisman:'item_talisman',Bag:'item_bag',USB:'usb_decode',Material:'item_material_type',Blueprint:'item_disk'}; if(cat==='Enhance') return this.en()?'Enhance':'강화';   // UIString 행 없음 — 원문이 그대로 통과한다
     return map[cat]||cat; }
@@ -5580,7 +5346,7 @@ void main(){
     const attr = s.Attribute;
     const st = this.eng.itemState(inst);
     const gearSub=(inst.kind==='weapon'||inst.kind==='armor')?[this.eng.materialLabel(s.Material),(AT(s.Attribute)?this.t('status_'+s.Attribute):null)].filter(Boolean).join(' · '):'';
-    const desc=this.tx(this.eng.displaySrc(inst),'Description')||(inst.kind==='talisman'&&(this.tx(s,'EffectDesc')||s.EffectDesc_KR))||(liq&&(this.tx(this.eng.byId.liquor[inst.id],'Description')||this.tx(this.eng.byId.liquor[inst.id],'Notes')))||(md&&(this.eng.tr(md,'TargetStat')+' +'+md.Value_Min+'~'+md.Value_Max))||(usb&&this.eng.substUsbTokens(this.tx(usb,'Description')||usb.Description||'', usb))||gearSub||'';
+    const desc=(inst.kind==='talisman'&&(this.tx(s,'EffectDesc')||s.EffectDesc_KR))||this.tx(this.eng.displaySrc(inst),'Description')||(liq&&(this.tx(this.eng.byId.liquor[inst.id],'Description')||this.tx(this.eng.byId.liquor[inst.id],'Notes')))||(md&&(this.eng.tr(md,'TargetStat')+' +'+md.Value_Min+'~'+md.Value_Max))||(usb&&this.eng.substUsbTokens(this.tx(usb,'Description')||usb.Description||'', usb))||gearSub||'';
     return h('div',{key:inst.uid,'data-guide':'invrow-'+inst.uid,
       onPointerDown:(e)=>{ if(equipped) return; this._sw={uid:inst.uid,x0:e.clientX,el:e.currentTarget,moved:false}; },
       onPointerMove:(e)=>{ if(!this._sw||this._sw.uid!==inst.uid) return; let dx=e.clientX-this._sw.x0; const allowR=seg==='bag',allowL=seg==='vault'; if((dx>0&&!allowR)||(dx<0&&!allowL)) dx=0; if(Math.abs(dx)>6)this._sw.moved=true; this._sw.el.style.transition='none'; this._sw.el.style.transform='translateX('+Math.max(-120,Math.min(120,dx))+'px)'; },
@@ -7294,7 +7060,7 @@ void main(){
     const vs=new Set((D.vendors||[]).filter(v=>this.storyShopOpen(v.VendorID)).map(v=>v.ShopID));
     const sig=[...zs].sort().join(',')+'|'+[...vs].sort().join(',');
     if(this._qAvailSig===sig && this._qAvail) return this._qAvail;
-    const mons=new Set((D.spawnTable||[]).filter(r=>zs.has(r.ZoneID)).map(r=>r.MonsterID));
+    const mons=new Set((D.spawnTable||[]).filter(r=>zs.has(r.ZoneID)&&!eng.spawnQuest(r)).map(r=>r.MonsterID));
     const grp={}; (D.lootGroupItems||[]).forEach(m=>{ (grp[m.GroupID]||(grp[m.GroupID]=[])).push(m.MemberItemID); });
     const items=new Set();
     (D.lootTable||[]).forEach(r=>{ if(!mons.has(r.MonsterID)||!r.ItemID) return; const g=grp[r.ItemID]; if(g) g.forEach(i=>items.add(i)); else items.add(r.ItemID); });
@@ -10694,7 +10460,7 @@ void main(){
         (phase==='list'||phase==='front')?swipe:null),
         // 카드 슬롯 — talk 단계에선 카드 대신 대사(목업 y436 = 슬롯의 66% 지점)
         h('div',{key:'slot','data-guide':'hg-card',style:{position:'relative',width:342,height:'min('+cardH+'px, 100%)',flex:'0 0 auto',display:'flex',alignItems:'center',justifyContent:'center'}},
-          // 목록 단계 = 캐러셀(전리품·감정·PvP와 동종). 카드를 전부 absolute로 깔고 off로 밀어,
+          // 목록 단계 = 캐러셀(전리품·감정과 동종). 카드를 전부 absolute로 깔고 off로 밀어,
           // 키를 uid로만 잡아 포커스가 바뀌어도 노드가 유지되게 한다 — 키에 phase/focus가 섞이면
           // 노드가 교체되어 transition이 통째로 날아가고 '이미지만 즉시 갈림'이 된다.
           // |off|>=2는 투명하게 대기시켜 바깥에서 미끄러져 들어오고, |off|>2는 렌더하지 않는다.
